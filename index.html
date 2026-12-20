@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Temae</title>
-<meta name="claude:search" content="Temae（てまえ）の紹介ページ。AI が当たり前になったとき人は何を自分の手でやるのか、という問いを掲げる一人の会社の LP。上から見た抹茶の茶碗の絵、名前の由来（茶道のお点前）、考え方、できること、代表者の紹介、連絡先を一枚に並べる。">
+<meta name="claude:search" content="Temae（てまえ）の紹介ページ。AI が当たり前になったとき人は何を自分の手でやるのか、という問いを掲げる一人の会社の LP。上から見た抹茶の茶碗の絵、名前の由来（茶道のお点前）、考え方、できること、代表者の紹介、問い合わせフォームを一枚に並べる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@700;900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -49,9 +49,22 @@ section{padding:80px 0}
 .roles li{padding:10px 0;border-bottom:1px solid var(--rule)}
 .roles small{display:block;color:var(--mute);font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700;font-size:15px}
-.contact{text-align:center}
-.contact .big{font-size:clamp(30px,6vw,60px);color:var(--washi);overflow-wrap:anywhere}
-.contact .big a{text-decoration:none}.contact .big a:hover{color:#c9db86}
+.contact .w{max-width:720px}
+.contact .intro{text-align:center;margin-bottom:36px}
+.ask{display:grid;gap:20px}
+.ask label{display:grid;gap:6px;align-content:start;font-weight:700;font-size:15px}
+.ask label small{font-weight:400;color:#a9aaa2}
+.ask input,.ask select,.ask textarea{font:inherit;font-weight:400;color:var(--washi);background:#262824;border:1px solid #3d3f39;border-radius:10px;padding:12px 14px;width:100%}
+.ask textarea{min-height:168px;resize:vertical}
+.ask input:focus-visible,.ask select:focus-visible,.ask textarea:focus-visible{outline:2px solid #c9db86;outline-offset:1px;border-color:transparent}
+.ask .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px}
+.ask .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ask .send{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ask .btn{border:0;cursor:pointer;font:inherit;font-weight:700;background:#a9c463;color:#121311;margin:0}
+.ask .btn[disabled]{opacity:.6;cursor:progress}
+.ask .note{font-size:13px;color:#a9aaa2;margin:0}
+.thanks{text-align:center;padding:24px 0}
+.thanks .big{font-size:clamp(40px,7vw,72px);color:#c9db86}
 footer{padding:28px 0 40px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media(prefers-reduced-motion:no-preference){.bowl{animation:in 1.2s cubic-bezier(.2,.7,.2,1) both}@keyframes in{from{opacity:0;transform:scale(.96) rotate(-6deg)}}}
 </style>
@@ -66,7 +79,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;display:flex;justify
 <h1>AI が当たり前になったとき、人は何を、自分の手でやるのか。</h1>
 <p class="lead">Temae は、この問いを自分で試しながら、経営の仕組みとプロダクトと学びの場をつくる、一人の会社です。</p>
 <p class="en">When AI is everywhere, what will we still do with our own hands?</p>
-<a class="btn" href="mailto:ko@temae.art">ko@temae.art に相談する</a>
+<a class="btn" href="#contact">相談する</a>
 </div>
 <svg class="bowl" viewBox="0 0 400 400" role="img" aria-label="上から見た、抹茶の入った黒い茶碗">
 <defs><radialGradient id="m" cx="44%" cy="40%" r="62%"><stop offset="0" stop-color="#cfe08f"/><stop offset=".55" stop-color="#9fba52"/><stop offset="1" stop-color="#67862b"/></radialGradient>
@@ -126,9 +139,29 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;display:flex;justify
 
 <section class="dark contact" id="contact">
 <div class="w">
+<div class="intro">
 <h2>まずは一服、話しましょう。</h2>
-<p>AI と経営、声のアプリ、授業のこと。メールでご連絡ください。</p>
-<p class="big"><a href="mailto:ko@temae.art">ko@temae.art</a></p>
+<p>AI と経営、声のアプリ、授業のこと。下のフォームからどうぞ。数日以内にメールでお返事します。</p>
+</div>
+<form class="ask" id="ask" action="https://docs.google.com/forms/d/e/1FAIpQLScZ0oqQRQRf9hi7yFHkWblbWrd0LMSFrbxfsoAqQRaextbhUQ/formResponse" method="post">
+<div class="two">
+<label>お名前<input name="entry.1460873435" autocomplete="name" required maxlength="100"></label>
+<label><span>メールアドレス <small>（お返事の宛先）</small></span><input name="entry.286796347" type="email" autocomplete="email" inputmode="email" required maxlength="200"></label>
+</div>
+<label>ご用件<select name="entry.390799252">
+<option>AI と経営の相談</option>
+<option>声のアプリ</option>
+<option>授業・講演</option>
+<option>その他</option>
+</select></label>
+<label>内容<textarea name="entry.1577425343" required maxlength="4000"></textarea></label>
+<label class="hp" aria-hidden="true">空欄のまま<input name="website" tabindex="-1" autocomplete="off"></label>
+<div class="send"><button class="btn" type="submit">送る</button><p class="note">いただいた内容は、お返事のためだけに使います。</p></div>
+</form>
+<div class="thanks" id="thanks" hidden tabindex="-1">
+<p class="big">受け取りました。</p>
+<p>ありがとうございます。数日以内に、ご入力のメールアドレスへお返事します。</p>
+</div>
 </div>
 </section>
 
@@ -136,6 +169,12 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;display:flex;justify
 
 <script>
 {const g=document.getElementById('froth');let s=11;const r=()=>(s=(s*9301+49297)%233280)/233280;let h='';for(let i=0;i<110;i++){const a=r()*6.2832,d=Math.sqrt(r())*132,x=200+Math.cos(a)*d,y=206+Math.sin(a)*d,k=0.7+r()*2.6;h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${k.toFixed(1)}"/>`}g.innerHTML=h}
+{const f=document.getElementById('ask'),t=document.getElementById('thanks'),b=f.querySelector('button');
+f.addEventListener('submit',async e=>{e.preventDefault();
+const d=new FormData(f);if(d.get('website')){f.hidden=true;t.hidden=false;return}d.delete('website');
+b.disabled=true;b.textContent='送っています…';
+try{await fetch(f.action,{method:'POST',mode:'no-cors',body:new URLSearchParams(d)});f.hidden=true;t.hidden=false;t.focus()}
+catch(_){b.disabled=false;b.textContent='送る';f.querySelector('.note').textContent='送れませんでした。通信を確かめて、もう一度お試しください。'}})}
 </script>
 </body>
 </html>
