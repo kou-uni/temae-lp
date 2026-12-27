@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Brain DJ</title><meta name="description" content="Scratch a record with an AI, a simulated brain and the wind. Music and 3D pictures made live in your browser."><meta property="og:title" content="Brain DJ"><meta property="og:description" content="Scratch a record with an AI, a simulated brain and the wind. Music and 3D pictures made live in your browser."><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="claude:search" content="脳波DJ（Brain DJ）のスマホ版。自分・AI・脳波（作り物）・自然の音で、7ジャンルの曲と3Dの絵をその場で作る。皿をこすってスクラッチ、SCREAM でフィルター、声や効果音のパッド、小窓（PiP）つき。DJ and VJ instrument, scratch, generative music, 3D visuals."><meta property="og:url" content="https://temae.art/brain-dj/"><meta property="og:image" content="https://temae.art/brain-dj/bg/stage.jpg"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:DIN;src:url(fonts/D-DIN.woff2)}@font-face{font-family:DIN;font-weight:700;src:url(fonts/D-DIN-Bold.woff2)}
+@font-face{font-family:DINC;src:url(fonts/D-DINCondensed.woff2)}@font-face{font-family:DINC;font-weight:700;src:url(fonts/D-DINCondensed-Bold.woff2)}
+@font-face{font-family:Mono;src:url(fonts/DepartureMono.woff2)}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{color-scheme:dark;background:#050607;height:100%}
+body{height:100dvh;overflow:hidden;color:#fff;font:16px/1.4 DIN,"DIN Alternate","Helvetica Neue",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;--you:#F4EAD8;--ai:#6C86FF;--mind:#FF4B2B;--nature:#9BD13C;--vault:#F0C75E;--pad:clamp(20px,3.4vw,56px)}
+button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:#0000}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}[hidden]{display:none!important}
+#stage{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}#stage:active{cursor:grabbing}
+/* 上の帯：割り当て画面と同じ */
+header{position:fixed;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:36px;padding:16px var(--pad);font-size:14px;letter-spacing:.06em}
+header b{font-size:19px;letter-spacing:.16em;display:flex;align-items:center;gap:.6em;white-space:nowrap}header b img{width:36px;height:36px;margin:-8px 0}header a,header button{color:#fff;text-decoration:none;position:relative;padding:8px 0;white-space:nowrap}
+header a::after,header button::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:1px;background:#fff;scale:0 1;transform-origin:right;transition:scale .25s cubic-bezier(.4,0,.2,1)}
+header a:hover::after,header button:hover::after,header [aria-current]::after{scale:1;transform-origin:left}
+#port{margin-left:auto;display:flex;align-items:center;gap:10px;white-space:nowrap}#port i,.who i{flex:none;width:8px;height:8px;border-radius:9px;background:#5b616a}#port.live i{background:#9BD13C;box-shadow:0 0 12px #9BD13C}
+.btn{position:relative;overflow:hidden;height:44px;padding:0 22px;border:1.5px solid #fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;letter-spacing:.07em;white-space:nowrap;isolation:isolate;transition:color .2s}
+.btn::before{content:"";position:absolute;inset:0;background:#fff;z-index:-1;translate:0 101%;transition:translate .22s cubic-bezier(.4,0,.2,1)}
+.btn[aria-pressed=true]{color:#050607}.btn[aria-pressed=true]::before{translate:0 0}.btn.q{border-color:#ffffff66}.btn:active{scale:.975}
+@media(hover:hover){.btn:hover{color:#050607}.btn:hover::before{translate:0 0}}
+/* 入口 */
+#cover{position:fixed;inset:0;z-index:2;background:#000 url(bg/stage.jpg) 50% 50%/cover;display:flex;flex-direction:column;justify-content:end;padding:0 var(--pad) clamp(28px,5vh,56px);transition:opacity .6s,visibility .6s}
+#cover::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000b,#0000 62%),linear-gradient(#0000 62%,#000c)}#cover>*{position:relative}
+.live #cover{opacity:0;visibility:hidden}
+h1{font:700 clamp(56px,min(10.4vw,19vh),190px)/.9 DIN,"DIN Alternate",sans-serif;letter-spacing:-.005em;text-transform:uppercase}
+#cover p{font-size:clamp(17px,1.35vw,22px);color:#dfe3e8;max-width:34ch;margin:20px 0 26px;text-wrap:balance}
+#start{height:58px;padding:0 54px;font-size:17px;align-self:start}
+#fine{margin-top:22px;font-size:13px;color:#aeb5bd}#fine a{color:#fff;text-underline-offset:3px}
+.who{display:flex;gap:clamp(18px,3vw,52px);margin-top:clamp(30px,7vh,84px);font-size:15px;color:#dfe3e8;flex-wrap:wrap}.who div{display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:center;justify-content:start}.who b{font-size:14px;letter-spacing:.1em;color:#fff}.who span{grid-column:2}.who i{background:var(--c);box-shadow:0 0 14px var(--c)}
+/* 操作：動かしたときだけ出て、消える */
+#hud{position:fixed;z-index:2;inset:auto 0 0;padding:110px var(--pad) 26px;background:linear-gradient(#0000,#050607d9 44%,#050607f2);display:grid;gap:20px;transition:opacity .35s,translate .35s cubic-bezier(.2,0,0,1)}
+body:not(.hud) header,body:not(.hud) #hud{opacity:0;pointer-events:none}body:not(.hud) #hud{translate:0 16px}body:not(.live) header{opacity:1;pointer-events:auto}body:not(.live) #hud{display:none}
+body.live:not(.hud){cursor:none}body.live:not(.hud) #stage{cursor:none}header{transition:opacity .35s}.live header{background:linear-gradient(#050607cc,#0000)}
+.row{display:flex;align-items:center;gap:clamp(14px,2vw,34px)}.row>.end{margin-left:auto}
+#play{width:148px;height:52px;font-size:16px}
+#genres{display:flex;gap:clamp(12px,1.35vw,30px)}#genres button{font:700 clamp(19px,1.62vw,30px)/1 DINC,"DIN Condensed",sans-serif;letter-spacing:.03em;color:#aab1ba;padding:10px 0;position:relative;white-space:nowrap;transition:color .2s}#genres button[aria-pressed=true]{color:#fff}#genres button::after{content:"";position:absolute;inset:auto 0 2px;height:2px;background:#fff;scale:0 1;transition:scale .25s cubic-bezier(.4,0,.2,1);transform-origin:left}#genres button[aria-pressed=true]::after{scale:1}@media(hover:hover){#genres button:hover{color:#fff}}
+.seg{display:flex;align-items:center;gap:4px}.seg small{font-size:13px;letter-spacing:.08em;color:var(--c,#d5dae1);margin-right:8px;line-height:1.15}.seg button{padding:10px 11px;font-size:14px;font-weight:700;letter-spacing:.05em;color:#aab1ba}.seg button[aria-pressed=true]{color:#050607;background:var(--c,#fff)}
+/* つまみの代わりの横棒：削り出しの握り */
+#padbox .bar{display:flex;justify-content:space-between;align-items:baseline;gap:24px}.modes{display:flex;gap:26px;font-size:13px;letter-spacing:.08em}.modes button{padding:4px 0 8px;color:#c9ced6;border-bottom:2px solid #0000;white-space:nowrap}.modes button:hover{color:#fff}.modes [aria-pressed=true]{color:#fff;border-color:var(--you)}
+#faders{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:clamp(20px,3vw,54px)}
+.fd{position:relative;height:52px;touch-action:none;cursor:ew-resize;--v:.5}.fd span{position:absolute;left:0;top:0;font-size:13px;letter-spacing:.08em;color:#e8ebef;pointer-events:none}.fd span+span{left:auto;right:0}
+.fd::before{content:"";position:absolute;inset:auto 0 12px;height:4px;background:linear-gradient(90deg,var(--c) calc(var(--v)*100%),#ffffff3d 0);box-shadow:0 1px 0 #ffffff1f}
+.fd.mid::before{background:linear-gradient(90deg,#ffffff3d,#ffffff3d)}.fd.duo::before{background:linear-gradient(90deg,var(--you) calc(var(--v)*100%),var(--ai) 0)}
+.fd i{position:absolute;bottom:0;left:calc(var(--v)*(100% - 40px));width:40px;height:28px;border-radius:3px;background:linear-gradient(90deg,#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(90deg,#5a5f68,#2a2d32 16%,#8b919b 34%,#33373d 50%,#8b919b 66%,#2a2d32 84%,#4d525a);box-shadow:inset 0 1px 0 #ffffff9c,inset 0 -1px 0 #000,0 5px 12px #000c;pointer-events:none}
+/* 台がつながっていないとき・スマホの操作面 */
+#tabs{display:flex;gap:4px}#tabs button{padding:9px 12px;font-size:13px;font-weight:700;letter-spacing:.07em;color:#aab1ba}#tabs button[aria-pressed=true]{color:#fff;box-shadow:inset 0 -2px #fff}
+#pads{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+#pads button{--o:var(--you);position:relative;height:56px;border-radius:5px;display:grid;place-items:center;text-align:center;font:700 16px/1.05 DINC,"DIN Condensed",sans-serif;letter-spacing:.04em;padding:4px 8px;background:linear-gradient(#24272c,#101114);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--o) 62%,#15171a),inset 0 2px 1px #ffffff30,0 4px 10px #000a}
+#pads button::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--o);opacity:0;transition:opacity .27s cubic-bezier(.52,.28,.17,.48);mix-blend-mode:screen}#pads button.hot::after{opacity:.75;transition:none}#pads button:active{scale:.965}#pads button[aria-pressed=true]{color:#0a0b0c;background:var(--o)}
+#pads kbd{position:absolute;left:7px;top:5px;font:12px/1 Mono,monospace;opacity:.75}
+.deck #padbox{display:none}
+#platter{display:none}
+#msg{position:fixed;z-index:4;left:50%;bottom:34%;translate:-50% 0;background:#050607e6;padding:14px 20px;font:15px/1.45 Mono,monospace;max-width:min(92vw,68ch);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;-webkit-user-select:text;user-select:text}#msg.on{opacity:1;pointer-events:auto}
+#wake{position:fixed;z-index:6;inset:0;background:#e8331c;display:grid;place-content:center;text-align:center;font:700 clamp(44px,8vw,120px)/.95 DIN,sans-serif}#wake small{font-size:20px;font-weight:400;margin-top:18px}
+#plain{position:fixed;z-index:5;inset:0;background:#050607f2;display:grid;align-content:center;gap:20px;padding:var(--pad);-webkit-user-select:text;user-select:text}#plain small{color:var(--vault);letter-spacing:.08em}#plain p{font-size:clamp(24px,3.4vw,54px);line-height:1.35;max-width:30em}#plain code{font:15px/1.7 Mono,monospace;color:var(--vault);word-break:break-all;max-width:92ch}
+#load{position:absolute;right:var(--pad);bottom:96px;background:#0c0d0f;box-shadow:0 0 0 1px #ffffff3d,0 24px 60px #000c;padding:10px;display:grid;width:min(340px,92vw)}#load button{padding:13px 14px;font-weight:700;letter-spacing:.05em}#load button small{display:block;font-weight:400;letter-spacing:0;color:#c3c9d1;font-size:14px}@media(hover:hover){#load button:hover{background:#fff;color:#050607}#load button:hover small{color:#33373d}}
+#pip{position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;bottom:0;right:0}
+.drop::after{content:"DROP IT ON THE RECORD";position:fixed;z-index:7;inset:18px;border:2px solid #fff;background:#050607b3;display:grid;place-content:center;font:700 clamp(30px,5vw,76px)/1 DIN,sans-serif}
+@media(max-width:1180px) and (min-width:761px){#genres button{font-size:19px}.row{flex-wrap:wrap}}
+/* スマホ：操作が主役で、絵は小窓。絵に触れると全面になる */
+@media(max-width:760px){
+body{--pad:16px}#cover{background-image:url(bg/stage-tall.jpg);background-position:50% 60%;justify-content:start;padding-top:76px}#cover::before{background:linear-gradient(#000c,#000b 41%,#0000 56%,#0000 64%,#000d)}h1{font-size:min(19.5vw,13vh)}#cover p{margin:14px 0 0}#start{margin-top:auto;align-self:stretch}.who{margin-top:22px;gap:10px 22px;display:grid;grid-template-columns:auto auto;font-size:14px}
+header{padding:0 16px;height:52px;gap:clamp(12px,4.2vw,18px);font-size:13px}header b{font-size:16px;letter-spacing:.12em}header b img{width:30px;height:30px}header #full{display:none}.live header{background:none}#port span{display:none}
+body.live header,body.live #hud{opacity:1!important;pointer-events:auto!important;translate:none!important}body.live #stage,body.live{cursor:auto}
+.live #stage{inset:52px 16px auto auto;width:calc(min(26dvh,42vw)*.6667);height:min(26dvh,42vw);object-fit:cover;z-index:3;box-shadow:0 0 0 1px #ffffff59,0 14px 40px #000;transition:width .3s cubic-bezier(.2,0,0,1),height .3s cubic-bezier(.2,0,0,1),inset .3s cubic-bezier(.2,0,0,1)}
+.live.big #stage{inset:0;width:100%;height:100%;z-index:5}
+#hud{inset:0;padding:52px 16px max(14px,env(safe-area-inset-bottom));background:radial-gradient(120% 50% at 50% 0,#23272d,#050607 70%);grid-template-rows:min(26dvh,42vw) minmax(0,1fr) auto auto;gap:10px;transition:none}
+#hud>.row{display:grid;align-content:space-between;justify-items:start;gap:4px;width:calc(100% - min(26dvh,42vw)*.6667 - 14px)}#hud>.row>.end{margin:0}#genres{overflow-x:auto;max-width:100%;scrollbar-width:none;gap:18px;-webkit-mask:linear-gradient(90deg,#000 82%,#0000)}#genres button{font-size:30px;padding:4px 0 8px}#play{height:46px;width:128px}.seg button{padding:9px 8px;font-size:13px}.seg small{font-size:12px;margin-right:4px}
+.tools{position:fixed;top:0;right:36px;height:52px;z-index:4;gap:0}.tools .btn{height:52px;border:0;padding:0 9px;font-size:13px;font-weight:400;letter-spacing:.06em}#rec,.modes{display:none}
+#platter{display:block;position:relative;justify-self:center;align-self:center;height:min(100%,78vw);aspect-ratio:1;max-width:100%;touch-action:none;margin-right:64px}
+#faders{display:contents}#faders .fd{display:none}#faders .fd[data-f=hands]{display:block;grid-row:4;grid-column:1}#faders .fd[data-f=filter]{display:block;position:absolute;right:16px;width:52px;top:calc(52px + min(26dvh,42vw) + 14px);height:min(34dvh,60vw);cursor:ns-resize}
+.fd[data-f=filter] span{left:auto;right:0;top:-2px;font-size:12px}.fd[data-f=filter] span+span{display:none}.fd[data-f=filter]::before{inset:22px auto 0 24px;width:4px;height:auto;background:#ffffff3d}.fd[data-f=filter] i{left:0;width:52px;height:34px;bottom:calc(var(--v)*(100% - 58px));background:linear-gradient(#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(#5a5f68,#2a2d32 16%,#8b919b 34%,#33373d 50%,#8b919b 66%,#2a2d32 84%,#4d525a)}
+#padbox{grid-row:3;display:block!important}#pads{grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}#pads button{height:clamp(42px,6.4dvh,58px);font-size:clamp(13px,3.7vw,15px);line-height:1;padding:2px 4px}#pads kbd{display:none}#tabs button{flex:1;text-align:center;padding:8px 2px}
+#load{right:16px;bottom:auto;top:46px;z-index:6}#msg{bottom:auto;top:40%}
+}
+#platter i{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(#08090a 0 1.5deg,#565b64 1.5deg 2.5deg,#1c1e22 2.5deg 3.6deg);box-shadow:0 12px 30px #000d}
+#platter i+i{inset:4%;background:repeating-radial-gradient(#0000 0 1.4px,#0000002e 1.4px 2.8px),conic-gradient(from 18deg,#1a1c20,#7d838d 5%,#2a2d32 13%,#16181b 25%,#4d525a 33%,#1d1f23 44%,#17191c 50%,#8a909a 55%,#2c2f35 63%,#16181b 75%,#525760 84%,#1a1c20);box-shadow:inset 0 0 0 1px #ffffff40,inset 0 2px 4px #ffffff50}
+#platter i+i+i{inset:32%;rotate:var(--r,0deg);background:conic-gradient(var(--you) 0 60deg,#e8331c 0 180deg,var(--you) 0 240deg,#e8331c 0);box-shadow:0 0 0 5px #0a0b0c,0 2px 6px #000}
+#platter b{position:absolute;inset:0;display:grid;place-content:center;font:700 clamp(15px,4.6vw,22px)/1 DINC,sans-serif;letter-spacing:.03em;text-align:center;pointer-events:none}#platter b span{background:#0a0b0c;padding:6px 9px}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style></head><body>
+<canvas id="stage" aria-label="Live visuals. Drag to scratch."></canvas>
+<header><b><img src="logo.svg" alt="">BRAIN DJ</b><a aria-current="page">STAGE</a><a href="deck.html" id="todeck">DECK</a><button id="full">FULL SCREEN</button><button id="port"><i></i><span>NO DECK</span></button></header>
+<section id="cover"><h1>Play<br>your mind</h1><p id="lead">You, an AI, your brain and the air in this room. One record, never the same twice.</p><button class="btn" id="start">START</button>
+<div class="who"><div style="--c:var(--you)"><i></i><b>YOU</b><span id="w-you">Keys, mouse or touch</span></div><div style="--c:var(--ai)"><i></i><b>AI</b><span id="w-ai">House rules</span></div><div style="--c:var(--mind)"><i></i><b>MIND</b><span>Simulated</span></div><div style="--c:var(--nature)"><i></i><b>NATURE</b><span id="w-room">Wind and rain</span></div><div id="w-vb" style="--c:var(--vault)" hidden><i></i><b>VAULT</b><span id="w-vault"></span></div></div><small id="fine" hidden>Nothing you play or load leaves this page. <a href="credits.txt">Credits</a></small></section>
+<section id="hud">
+<div class="row"><button class="btn" id="play">PAUSE</button><div id="genres"></div><div class="seg end" id="mind" style="--c:var(--mind)"><small>MIND<br>SIMULATED</small><button data-m="0">CALM</button><button data-m=".5">OPEN</button><button data-m="1">HYPE</button></div><div class="row tools"><button class="btn q" id="loadb">LOAD</button><button class="btn q" id="pipb">PIP</button><button class="btn" id="rec">REC 30s</button></div></div>
+<div id="platter"><i></i><i></i><i></i><b><span id="waxn">AHH</span></b></div>
+<div id="padbox"><div class="bar"><div id="tabs"></div><div class="modes"><button id="melb" aria-pressed="false">MELODIC</button><button id="lookb">LOOK: <span id="lookn">PRINT</span></button></div></div><div id="pads"></div></div>
+<div id="faders"></div>
+<div id="load" hidden><button data-l="file">AUDIO FILE<small>Or drop one anywhere on this page</small></button><button data-l="tab">A TAB THAT IS PLAYING<small>Captures 12 seconds of its sound</small></button><button data-l="mic">MICROPHONE<small>Say something for 4 seconds</small></button></div>
+</section>
+<input id="file" type="file" accept="audio/*,video/*" hidden><video id="pip" muted playsinline></video>
+<div id="msg" role="status"></div><div id="plain" hidden></div><div id="wake" hidden>TOUCH ONCE<small>The browser is holding the sound until you do.</small></div>
+<script type="module" src="main.js"></script></body></html>
