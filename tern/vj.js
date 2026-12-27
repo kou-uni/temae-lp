@@ -115,7 +115,7 @@ export class Visual {
     this.P = { field: mk(VS, FIELD), paint: mk(VS, PAINT), fin: mk(VS, FIN), pts: mk(PV, PF) };
     this.tri = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.tri); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); this.wt = g.createTexture(); this.size(1280, 720);
   }
-  // Vault の点と線（位置だけ。題名も本文もここには来ない）
+  // Vault の点と線（位置だけ）
   stars(m) { const g = this.g, n = m.f.length; this.vault = m; if (!g) return; const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a.set([m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2], Math.min(9, m.d[i] * .6)], i * 4) } this.pb = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.pb); g.bufferData(g.ARRAY_BUFFER, a, g.STATIC_DRAW); this.eb = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.eb); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(m.e.flat()), g.STATIC_DRAW); this.pn = n; this.en = m.e.length * 2 }
   tex(w, h, fl) { const g = this.g, t = g.createTexture(), f = g.createFramebuffer(), F = fl && this.float; g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, F ? g.RGBA16F : g.RGBA8, w, h, 0, g.RGBA, F ? g.HALF_FLOAT : g.UNSIGNED_BYTE, null); for (const k of ['MIN', 'MAG']) g.texParameteri(g.TEXTURE_2D, g[`TEXTURE_${k}_FILTER`], g.LINEAR); for (const k of ['S', 'T']) g.texParameteri(g.TEXTURE_2D, g['TEXTURE_WRAP_' + k], fl ? g.CLAMP_TO_EDGE : g.MIRRORED_REPEAT); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return { t, f, w, h } }
   drop(...b) { for (const x of b) if (x) { this.g.deleteTexture(x.t); this.g.deleteFramebuffer(x.f) } }
@@ -131,6 +131,29 @@ export class Visual {
   cast(s) { this.path = s; this.at = -1; this.hexes = []; this.lit = [] }
   // 旋律の1音が鳴った：道の上の点が光る
   note(i, hex) { if (!this.path) return; const n = this.path.path.length; this.at = i % n; this.lit.push({ i: this.at, t: 0, hex }); this.lit = this.lit.slice(-10) }
+
+  // ── Vault の一言：画面でここだけ、日本語の縦書き。黒い短冊に暗号が並び、旋律が鳴るたびに読める字へ開く
+  speak(o) { this.word = { ...o, cells: [...o.text].map((c, i) => ({ c, i, t: -1 })), t: 0, end: 0, upto: 0 }; this.shouts = [] }
+  open(n, stamp) { const w = this.word; if (!w || w.end) return; w.stamp ||= stamp ? .001 : 0; for (; w.upto < Math.min(n, w.cells.length); w.upto++) w.cells[w.upto].t = 0 }
+  hush() { if (this.word && !this.word.end) this.word.end = .001 }
+  // 列の割りかた：句読点のあと、かなから漢字・カタカナに変わる所で切る。いちばん大きく組める列数を選ぶ
+  tate(T, H, Wd, cap) {
+    const C = [...T], K = /[\u3400-\u9fff\u30a0-\u30fbA-Za-z0-9「『（]/, ph = [0]; for (let i = 1; i < C.length; i++) if (/[、。，．？！]/.test(C[i - 1]) && !/[、。？！」』）]/.test(C[i]) || /[\u3041-\u309f]/.test(C[i - 1]) && K.test(C[i]) && !/^[A-Za-z]{1,3}(?![A-Za-z])/.test(T.slice(i)) && !/([\u3400-\u9fff][きりけっちみえぎび]|思い)$/.test(T.slice(0, i)) || i > 1 && /^(ために|ための|こと[をがはでだ]|もの[をがはでだ]|ように|どう|ところ|ではなく|からに|そこに|っていう|ないかな)/.test(T.slice(i))) ph.push(i); ph.push(C.length);
+    const split = max => { const r = []; let a = 0, e = 0; for (let j = 1; j < ph.length; j++) { if (ph[j] - ph[j - 1] > max) return null; if (ph[j] - a > max) { r.push([a, e]); a = e } e = ph[j] } r.push([a, e]); return r };
+    let best = null; for (let m = 2; m <= C.length; m++) { const r = split(m); if (!r) continue; const s = Math.min(H / m, Wd / (r.length * 1.16 - .16), cap); if (!best || s > best.s * 1.02) best = { s, m, cols: r } } if (!best) { const n = Math.ceil(C.length / 2); best = { s: Math.min(H / n, Wd / 2.16, cap), m: n, cols: [[0, n], [n, C.length]] } } return best;
+  }
+  words(dt, s, top, bot, u, L) {
+    const w = this.word, x = this.x, W = this.out.width, H = this.out.height, tall = H > W; w.t += dt; if (w.end) w.end += dt; const out = clamp((w.end - .45) / .5); if (out >= 1) return this.word = null;
+    const y0 = top + 34 * u, lab = 62 * u, key = W + 'x' + H; if (w.key != key) { w.key = key; w.lay = this.tate(w.text, bot - y0 - lab, W * (tall ? .84 : .5), Math.min(W, H) * (w.big ? .3 : .17)) } const { s: z0, m, cols } = w.lay, z = Math.min(z0, (bot - y0 - lab) / m), step = z * 1.16, wide = cols.length * step - z * .16, X = tall ? W / 2 + wide / 2 : W - L, S = this.vault && this.g ? this.spot(w.src) : { z: 0 }, eo = out * out * (3 - 2 * out), to = S.z > .3 ? S : { x: X - wide / 2, y: y0 + z * m / 2 }, hx = i => w.hex[(i * 7 + (w.t * (i % 3 ? 2 : 9) | 0)) % w.hex.length].toString(16).padStart(2, '0');
+    if (S.z > .3) { const k = clamp(w.t / .3) * (1 - out); x.globalAlpha = k; for (const [lw, c] of [[7 * u, INK], [2.6 * u, GOLD]]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(S.x, S.y); const ex = X - wide, ey = y0 + z * .5; x.lineTo(S.x + (ex - S.x) * k, S.y + (ey - S.y) * k); x.stroke() } x.globalAlpha = 1 }
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; const px = Math.max(16, Math.floor(z * .92 / 16) * 16), punch = w.stamp ? 1 + .13 * clamp(1 - (w.stamp += dt) / .05) : 1;
+    cols.forEach(([a, b], c) => { for (let i = a; i < b; i++) {
+      const q = w.cells[i], born = w.t - (c * 3 + (i - a)) * .022; if (born < 0) continue; if (q.t >= 0) q.t += dt; const shut = w.end && w.end > (w.cells.length - i) * .012, seen = q.t >= 0 && !shut && !s.veil, fl = q.t >= 0 ? clamp(1 - (q.t - .05) / .27) : 0, k = clamp(born / .1), cx = X - c * step - z / 2, cy = y0 + (i - a + .5) * z, gx = cx + (to.x - cx) * eo, gy = cy + (to.y - cy) * eo, zz = z * (1 - eo) * punch;
+      x.globalAlpha = k; x.fillStyle = INK; x.fillRect(gx - zz / 2, gy - zz / 2, zz + 1, zz + 1); if (fl > 0) { x.globalAlpha = k * fl; x.fillStyle = GOLD; x.fillRect(gx - zz / 2, gy - zz / 2, zz + 1, zz + 1); x.globalAlpha = k }
+      if (seen) { x.font = `${px * (1 - eo) * punch}px Dot,"Hiragino Kaku Gothic ProN",sans-serif`; x.fillStyle = fl > .5 ? INK : BONE; x.save(); x.translate(gx, gy); if (/[ー〜～…―—「」『』（）()＝]/.test(q.c)) x.rotate(Math.PI / 2); else if (/[、。，．]/.test(q.c)) x.translate(zz * .56, -zz * .56); else if (/[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ]/.test(q.c)) x.translate(zz * .1, -zz * .1); x.fillText(q.c, 0, 0); x.restore() }
+      else { x.font = `${zz * (s.veil && fl > 0 ? .52 : .4)}px Mono,monospace`; x.fillStyle = fl > .5 ? INK : GOLD; x.globalAlpha = k * (i % 3 && !fl ? .6 : 1); x.fillText(hx(i), gx, gy) } } });
+    x.restore(); x.globalAlpha = 1; x.textBaseline = 'alphabetic'; return { x: X, y: y0 + z * m + 42 * u, a: clamp((w.t - .2) / .1) * (1 - clamp(w.end / .3)) };
+  }
 
   uni(p, o) { const g = this.g; for (const k in o) { const l = p.u[k] ??= g.getUniformLocation(p, k), v = o[k]; if (l == null) continue; if (typeof v == 'number') g.uniform1f(l, v); else if (v.length == 9) g.uniformMatrix3fv(l, false, v); else g['uniform' + v.length + 'fv'](l, v) } }
   int(p, o) { for (const k in o) { const l = p.u[k] ??= this.g.getUniformLocation(p, k); if (l != null) this.g.uniform1i(l, o[k]) } }
@@ -185,7 +208,7 @@ export class Visual {
     // 大きな文字：声を鳴らした瞬間とジャンルが替わった瞬間だけ
     for (const S of this.shouts) { S.t += dt; const life = S.big > 1 ? 1.1 : .5, k = clamp((S.t - (S.big > 1 ? .7 : .12)) / (life - .3)); if (k >= 1) { S.done = 1; continue } x.save(); x.font = `700 100px DINC,"DIN Condensed","Arial Narrow",sans-serif`; const w = x.measureText(S.text).width, fs = Math.min(100 * (W - L * 2) / w, H * (tall ? .3 : .62)), z = 1 + .06 * Math.max(0, 1 - S.t / .09); x.font = `700 ${fs * z}px DINC,"DIN Condensed","Arial Narrow",sans-serif`; x.textAlign = 'center'; x.globalAlpha = (1 - k) ** 1.6; const cy = H * (tall ? .42 : .5) + fs * .35; x.fillStyle = INK; x.fillText(S.text, W / 2 + 9 * u, cy + 9 * u); x.fillStyle = S.color; x.fillText(S.text, W / 2, cy); x.restore() } this.shouts = this.shouts.filter(S => !S.done);
     if (s.clean) return;
-    const top = tall ? H * .085 : 58 * u, by = tall ? H * .775 : H - 74 * u - (this.up += ((s.lift || 0) * W / (this.out.clientWidth || W) - this.up) * Math.min(1, dt * 14)), chip = (t, X, Y, bg, fg, sz = 24, al = 1) => { x.font = `${sz * u}px Mono,monospace`; const w = x.measureText(t).width + 20 * u; x.globalAlpha = al; x.fillStyle = bg; x.fillRect(X, Y - sz * 1.05 * u, w, sz * 1.5 * u); x.fillStyle = fg; x.fillText(t, X + 10 * u, Y); x.globalAlpha = 1; return w };
+    const top = tall ? H * .085 : 58 * u, by = Math.min(tall ? H * .775 : H, H - 74 * u - (this.up += ((s.lift || 0) * W / (this.out.clientWidth || W) - this.up) * Math.min(1, dt * 14))), chip = (t, X, Y, bg, fg, sz = 24, al = 1) => { x.font = `${sz * u}px Mono,monospace`; const w = x.measureText(t).width + 20 * u; x.globalAlpha = al; x.fillStyle = bg; x.fillRect(X, Y - sz * 1.05 * u, w, sz * 1.5 * u); x.fillStyle = fg; x.fillText(t, X + 10 * u, Y); x.globalAlpha = 1; return w };
     // 上：名前と、いま鳴っているもの
     if (s.head) { x.font = `700 ${30 * u}px DIN,"DIN Alternate",sans-serif`; const put = (t, X, al) => { x.textAlign = al; x.lineWidth = 7 * u; x.strokeStyle = INK; x.strokeText(t, X, top); x.fillStyle = BONE; x.fillText(t, X, top) }; const mk = this.mark ? 54 * u : 0; if (mk) x.drawImage(this.mark, L, top - 10 * u - mk / 2, mk, mk); put(s.head[0], L + (mk ? mk + 14 * u : 0), 'left'); put(s.head[1], W - L, 'right'); x.textAlign = 'left' }
     // 下の帯：脳波が砂丘になる。奥の稜線＝ゆっくりした波の強さ、手前の稜線＝細かい波の強さ、朱の1本＝いまの波そのもの。
@@ -204,6 +227,8 @@ export class Visual {
     { const r = (13 + 12 * s.kick) * u, Y = wave(N - 1); x.fillStyle = INK; x.beginPath(); x.arc(W, Y, r + 5 * u, 0, 7); x.fill(); x.fillStyle = MIND; x.beginPath(); x.arc(W, Y, r, 0, 7); x.fill() }
     const cw = L + 40 * u + s.tag.length * 14 * u, stp = .06; this.hc += dt; while (this.hc > stp) { this.hc -= stp; this.lowA = (this.lowA ?? .5) * .985 + s.bands[0] * .015; this.hist.push([clamp(.45 + (s.bands[0] - this.lowA) * 2.6) * (s.bands[0] > .02), s.bands[2], s.kick]); if (this.hist.length > s.sec / stp + 2) this.hist.shift() } { const M = this.hist.length, Y = by + hgt + 8 * u; for (let i = 0; i < M; i++) { const X = W * (1 - ((M - 1 - i) * stp + this.hc) / s.sec); if (X < cw) continue; const [b, h, k] = this.hist[i], r = (1.6 + 7.4 * b ** 1.5) * u; x.fillStyle = INK; x.fillRect(X - r - 2 * u, Y - r - 2 * u, 2 * r + 4 * u, 2 * r + 4 * u); x.fillStyle = k > .8 ? MIND : BONE; x.fillRect(X - r, Y - r, 2 * r, 2 * r); if (h > .12) { x.fillStyle = BONE; x.fillRect(X - 1 * u, Y - r - (6 + 26 * h) * u, 2 * u, 22 * h * u) } } }
     chip(s.tag, L, by + hgt + 14 * u, INK, MIND, 22);
+    // Vault の一言と、Vault だけが知っていること（種類・日にち・つながりの数）
+    if (this.word) { const p = this.words(dt, s, top, by - hgt * 2.35, u, L); if (p) { x.font = `${24 * u}px Mono,monospace`; const l = this.word.label, ws = l.map(t => x.measureText(t).width + 20 * u), sum = ws.reduce((a, b) => a + b, 0); let X = tall ? (W - sum) / 2 : p.x - sum; l.forEach((t, i) => { chip(t, X, p.y, i ? INK : GOLD, i ? GOLD : INK, 24, p.a); X += ws[i] }) } }
     // AI の3案：1文字ずつ書かれ、選ばれた1行が光る
     if (s.plans) { const N = s.plans.rows.length, y0 = by - hgt * 4.2 - (N - 1) * 44 * u; chip(s.plans.way, L, y0 - 42 * u, INK, AI, 22, s.plans.fade); s.plans.rows.forEach((r, i) => { const on = s.plans.pick == i, t = r.slice(0, Math.max(0, s.plans.age * 90 - i * 8 | 0)); if (t) chip(t, L, y0 + i * 44 * u, on ? AI : INK, on ? INK : '#c9ced6', 26, s.plans.fade * (s.plans.pick >= 0 && !on ? .5 : 1)) }) }
   }

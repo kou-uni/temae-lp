@@ -111,11 +111,19 @@ export class Sound {
     this.disc = [0, 0, 0, 0, 0];
   }
   // ── 動かす
+  // iPhone は、消音スイッチが入っていると Web Audio を黙らせる。「曲を流すページ」だと名乗れば鳴る。古い iOS には、無音の曲を裏で流して同じ扱いにさせる
+  loud() {
+    const as = navigator.audioSession; try { if (as) { as.type = 'playback'; if (as.type == 'playback') return } } catch { } // 別のページに埋め込まれていると、黙って無視される。読み返して確かめる
+    if (this.hush || !/iP(hone|ad|od)|Mac/.test(navigator.platform) || navigator.maxTouchPoints < 2) return; const n = 8000, d = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+    const a = this.hush = document.createElement('audio'); a.loop = true; a.setAttribute('playsinline', ''); a.src = URL.createObjectURL(new Blob([d], { type: 'audio/wav' })); a.play().catch(() => { this.hush = null })
+  }
+  // 音を起こすのは、指が触れたその場で（待ってからでは iPhone が許さない）
   async start() {
-    if (!this.c) await this.init(); await this.c.resume(); if (this.running) return; this.running = true; this.next = this.c.currentTime + .08; this.set('volume', this.v.volume);
+    this.loud(); if (!this.c) { const p = this.init(); this.c.resume().catch(() => { }); await p } await this.c.resume(); if (this.running) return; this.running = true; this.next = this.c.currentTime + .08; this.set('volume', this.v.volume);
     if (!this.clock) { const beat = () => this.running && this.pump(); try { this.clock = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)']))); this.clock.onmessage = beat; this.clock.onerror = () => { setInterval(beat, 25) } } catch { this.clock = setInterval(beat, 25) } } this.pump();
   }
-  stop() { if (!this.running) return; this.running = false; this.master.gain.setTargetAtTime(0, this.c.currentTime, .06) }
+  stop() { if (!this.running) return; this.running = false; if (this.hush) { this.hush.pause(); this.hush = null } this.master.gain.setTargetAtTime(0, this.c.currentTime, .06) }
   pump() { const ahead = document.hidden ? .6 : .12, now = this.c.currentTime; if (this.next < now - .3) this.next = now + .05; while (this.next < now + ahead) this.tick() }
   atBar(f) { this.todo.push(f) }
   tick() {
@@ -123,7 +131,7 @@ export class Sound {
     if (k == 0) {
       this.bar++; const T = this.todo; this.todo = []; T.forEach(f => f(t)); this.onBar(this.bar, t); this.evs = M.next(this.bar);
       if (this.half >= this.bar) { const h = this.bar % 2 * 8; this.evs = this.evs.flatMap(e => e.p != 'drums' ? [e] : e.v == 'snare' || e.v == 'clap' || e.v == 'rim' ? [] : e.k >= h && e.k < h + 8 ? [{ ...e, k: (e.k - h) * 2 }] : []).concat({ p: 'drums', v: 'snare', k: 8, g: 1 }) }
-      const s = this.songs[0]; if (s) { for (const e of s.ev) if (e.b == s.at) this.evs = this.evs.concat({ p: 'vault', v: 'vault', k: e.k, g: .8, n: e.n, l: e.l, hex: e.hex, i: e.i, note: s.note }); if (++s.at >= s.bars) this.songs.shift() }
+      const s = this.songs[0]; if (s) { for (const e of s.ev) if (e.b == s.at) this.evs = this.evs.concat({ p: 'vault', v: 'vault', k: e.k, g: s.loud ? 1.15 : .7, n: e.n, l: e.l, hex: e.hex, i: e.i, note: s.note, loud: s.loud, old: s.old || 0, ghost: e.ghost }); if (++s.at >= s.bars) this.songs.shift() }
     }
     this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t);
     if (this.heartUntil >= this.bar) { if (k % 8 == 0) this.heart(t); if (k == 0) this.riser(t, st * 16) }
@@ -181,7 +189,7 @@ export class Sound {
     if (e.p == 'perc') { const x = this.hit(e.v, t, g, B.perc, 2 ** ((n - 63) / 12)); this.send(x, this.rev, .3); return }
     if (e.p == 'voice') { if (e.art) return void this.speak(e.v, e.art, t, B.voice, .8 * g); this.bit(e.v, t, { rate: 2 ** ((((n + 6) % 12) - 6) / 24), len: .9, g: .75 * g, dly: .3, out: B.voice, hp: 160 }); return }
     if (e.p == 'vault') { // 暗号の旋律：ガラスの音に、打刻の小さなクリック
-      const x = this.env(t, .004, .2 * g, Math.max(.5, d * 1.4), B.vault); this.send(x, this.dly, .5); this.send(x, this.rev, .7); this.osc('sine', hz(n), t, d + 1, x); this.osc('triangle', hz(n) * 2.003, t, .4, this.env(t, .002, .07, .3, B.vault)); this.osc('sine', hz(n) * 5.01, t, .12, this.env(t, .001, .05, .09, B.vault)); this.osc('square', 2000 + (e.i * 137) % 2400, t, .012, this.env(t, .001, .035, .012, B.vault)) }
+      const x = this.env(t, .004, .2 * g, Math.max(.5, d * 1.4), B.vault); this.send(x, this.dly, .5); this.send(x, this.rev, .55 + .6 * (e.old || 0)); if (e.loud && !e.ghost) this.osc('sine', hz(n) / 2, t, d + .6, this.env(t, .01, .13, Math.max(.5, d * 1.2), B.vault)); this.osc('sine', hz(n), t, d + 1, x); this.osc('triangle', hz(n) * 2.003, t, .4, this.env(t, .002, .07, .3, B.vault)); this.osc('sine', hz(n) * 5.01, t, .12, this.env(t, .001, .05, .09, B.vault)); this.osc('square', 2000 + (e.i * 137) % 2400, t, .012, this.env(t, .001, .035, .012, B.vault)) }
   }
   slice(t, d, g, k) { const s = this.c.createBufferSource(), n = 16, L = this.ownB.duration; s.buffer = this.ownB; const x = this.hold(t, .004, .55 * g, Math.min(d * 1.2, .8), .03, this.b.keys); s.connect(x); s.start(t, L * (((this.bar % 4) * 4 + k * 5) % n) / n * .92) }
   bass(v, t, n, g, d, out) {

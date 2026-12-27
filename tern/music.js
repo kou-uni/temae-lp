@@ -124,9 +124,11 @@ export class Composer {
   late(e, st) { const G = this.of(e.p == 'drums' ? 'drums' : 'keys'), k = Math.floor(e.k), more = (this.swing - .5) * .3; let d = 0; if (this.G.sw8) { if (k % 4 >= 2) d = (2 * Math.min(.72, this.G.sw8 + more) - 1) * 2 * st } else if (k % 2) d = Math.max(0, 2 * Math.min(.7, (this.G.sw16 || .5) + more) - 1) * st; return Math.max(0, d + (G.off[e.v] || 0) / 1000 + (this.swing > .7 ? (Math.random() - .5) * .05 * (this.swing - .7) : 0)) }
 
   // ── 暗号を歌にする：数字の並びを、いまの和音の中に置き直す（A A B A）
-  sing(cipher, mood = 'warm') {
+  // form＝ノートの種類。問いは終わらない音で止まり、概念は音が少なく長く、関心は1音ごとに高いこだまが付く
+  sing(cipher, mood = 'warm', form = '') {
     const B = i => cipher[i % cipher.length], lo = { warm: 69, tense: 71, bright: 76, hollow: 64 }[mood] ?? 69, part = o => ({ cell: CELLS[B(o) % CELLS.length], up: Array.from({ length: 8 }, (_, i) => (B(o + 1 + i) % 7) - 3) }), A = part(0), M = part(10), out = [];
-    for (let b = 0; b < 4; b++) { const P = b == 2 ? M : A, cell = b == 3 ? P.cell.slice(0, -1) : P.cell; let deg = 0; cell.forEach((k, i) => { const c = this.at(b, k), end = b == 3 && i == cell.length - 1; deg = Math.max(-3, Math.min(6, deg + P.up[i % 8])); const n = this.near(lo + deg * 2, end ? [c.r, c.tones[1]] : k % 4 == 0 ? c.tones : this.scaleAt(c)); out.push({ p: 'vault', v: 'vault', b, k, g: k % 4 ? .75 : 1, n, l: end ? 8 : Math.min(5, ((cell[i + 1] ?? 16) - k) * .95), hex: B((b == 2 ? 10 : 0) + i), i: out.length }) }) }
+    for (let b = 0; b < 4; b++) { const P = b == 2 ? M : A, cell = (c => form == 'concepts' ? c.filter((k, i) => k % 4 == 0 || !i) : form == 'questions' && b == 3 ? [...c.filter(k => k < 6), 7] : c)(b == 3 ? P.cell.slice(0, -1) : P.cell); let deg = 0; cell.forEach((k, i) => { const c = this.at(b, k), ask = form == 'questions', end = b == 3 && i == cell.length - 1; deg = Math.max(-3, Math.min(6, deg + P.up[i % 8])); const n = this.near(lo + deg * 2, end ? (ask ? [pc(c.r + 2), pc(c.r + 10)] : [c.r, c.tones[1]]) : k % 4 == 0 ? c.tones : this.scaleAt(c)); out.push({ p: 'vault', v: 'vault', b, k, g: k % 4 ? .75 : 1, n, l: end ? (ask ? 14 : 8) : Math.min(form == 'concepts' ? 9 : 5, ((cell[i + 1] ?? 16) - k) * .95), hex: B((b == 2 ? 10 : 0) + i), i: out.length }) }) }
+    if (form == 'interests') return out.flatMap(e => [e, { ...e, k: e.k + 1, n: e.n + 12, g: .4, l: 1, ghost: 1 }]);
     return out;
   }
 }

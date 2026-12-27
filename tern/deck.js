@@ -57,7 +57,7 @@ export const FN = {
   accident: ['ACCIDENT', 'abs', 'AI', 'How often things go wrong on purpose.'],
   mind: ['MIND', 'abs', 'MIND', 'Calm on the left, hyped on the right.'],
   nature: ['NATURE', 'abs', 'NATURE', 'From crickets to drips, to rain, to a storm.'],
-  secret: ['SECRET', 'abs', 'VAULT', 'Loudness of the encrypted melody.'],
+  secret: ['SECRET', 'abs', 'VAULT', 'How often your notes speak up, and how loudly. Zero keeps them silent.'],
   play: ['PLAY', 'push', 'YOU', 'Start or stop.'],
   cut: ['CUT DRUMS', 'push', 'YOU', 'Hold to drop the drums out. Let go to slam them back.', 1],
   rebeat: ['NEW BEAT', 'push', 'YOU', 'Write the next four bars again.'],
