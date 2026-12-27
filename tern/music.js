@@ -1,7 +1,7 @@
 // 作曲。録ったループは使わず、ジャンルごとの「文法」から毎回その場で4小節を書く。
 // ここは音を鳴らさない。「何を・いつ・どれくらい」の表だけを返す。
 const Q = { m: [0, 3, 7], M: [0, 4, 7], m7: [0, 3, 7, 10], m9: [0, 3, 7, 10, 14], M7: [0, 4, 7, 11], M9: [0, 4, 7, 11, 14], d7: [0, 4, 7, 10], d9: [0, 4, 7, 10, 14], d13: [0, 4, 10, 14, 21], alt: [0, 4, 10, 13, 20], h7: [0, 3, 6, 10], o7: [0, 3, 6, 9], s4: [0, 5, 7, 10], m6: [0, 3, 7, 9] };
-const MIN = [0, 2, 3, 5, 7, 8, 10], DOR = [0, 2, 3, 5, 7, 9, 10], MAJ = [0, 2, 4, 5, 7, 9, 11], PEN = [0, 3, 5, 7, 10], PHR = [0, 1, 3, 5, 7, 8, 10];
+const MIN = [0, 2, 3, 5, 7, 8, 10], DOR = [0, 2, 3, 5, 7, 9, 10], MAJ = [0, 2, 4, 5, 7, 9, 11], PEN = [0, 3, 5, 7, 10], PHR = [0, 1, 3, 5, 7, 8, 10], ACI = [0, 1, 3, 5, 7, 10];
 
 // drums の文字：9＝必ず鳴る、1〜8＝その割合で鳴る（ACCIDENT が高いほど鳴りやすい）、0＝鳴らない
 // chords：[根音, 種類, 次に行ける番号…]。同じ番号を2回書くと、行きやすくなる
@@ -27,11 +27,21 @@ export const GENRES = {
   origin: { name: 'ORIGIN', bpm: 124, key: 2, scale: DOR, kit: 'machine', bass: 'crush', keys: 'stab', lead: 'bell', duck: .75, off: {},
     chords: [[0, 'm9', 1, 2, 5], [8, 'M9', 2, 3, 4], [5, 'm9', 3, 0], [7, 'm7', 0, 0, 1], [10, 'M', 0, 1], [3, 'M7', 1, 2]], per: 1, loop: .3,
     drums: [{ kick: '9000900090009000', clap: '0000900000009000', hat: '3020302030203020', open: '0090009000900090' }, { kick: '9000900090009020', clap: '0000900000009002', hat: '9393939393939393', open: '0090009000900090' }, { kick: '9000009000900900', clap: '0000900100009000', hat: '3090309030903090' }] },
+  // 和音はほとんど動かない。動くのは、低音の節の1音ずつと、つまみ（集中すると開く）
+  acid: { name: 'ACID', bpm: 128, key: 9, scale: ACI, kit: 'nine', bass: 'acid', keys: 'wire', lead: 'twin', duck: .5, off: {},
+    chords: [[0, 'm', 0, 0, 0, 1, 2], [0, 's4', 0, 0, 0], [1, 'M', 0, 0], [10, 'M', 0, 0]], per: 1, loop: .85,
+    drums: [{ kick: '9000900090009000', clap: '0000900000009000', open: '0090009000900090', hat: '9393939393939393' }, { kick: '9000900090009000', clap: '0000900000009001', open: '0090009000900090', hat: '6050605060506050', rim: '0003002003000200' }, { kick: '9000900090009003', snare: '0000900200209012', hat: '9595959595959595', open: '0090000000900000' }, { kick: '9000900090009000', open: '0090009000900090', tom: '0003000200300020' }] },
+  // 乾いた16分。拍の頭を太く、あとは間とゴースト。甘い進行へは行かず、1つの和音の上で半音だけ滑る
+  funk: { name: 'FUNK', bpm: 97, key: 4, sw16: .545, scale: DOR, kit: 'dry', bass: 'slap', keys: 'clav', lead: 'wah', duck: 0, off: { snare: 9, hat: -3, rim: 9 },
+    chords: [[0, 'm9', 0, 0, 1, 2, 3], [5, 'd13', 0, 0, 2], [1, 'd9', 0, 0], [10, 'd9', 0, 0, 4], [7, 'alt', 0]], per: 1, loop: .8,
+    drums: [{ kick: '9009000000900100', snare: '0000900203029003', hat: '9595959595959595', open: '0000000000000050' }, { kick: '9000003000920000', snare: '0020900103009020', hat: '9090939090909390' }, { kick: '9010000900900300', snare: '0000902003020090', hat: '9393939393939390' }, { kick: '9000000000900000', snare: '0203002030020300', rim: '0000900000009000', hat: '9000900090009000' }] },
 };
 export const ORDER = Object.keys(GENRES);
 
 // 伴奏の型（段）。1つの4小節で1つ選び、そのまま繰り返す
-const COMP = { chop: [[0, 6], [0, 3, 10], [0, 7, 10], [2, 8, 11]], piano: [[0, 6], [6, 14], [2, 10], [4, 14], [0, 10]], rave: [[0, 3, 6, 10, 13], [0, 6, 12], [0, 3, 8, 11]], skank: [[2, 6, 10, 14]], organ: [[2, 6, 10, 14]], rhodes: [[0], [0, 10], [0, 7], [0, 11]], stab: [[3, 10], [3, 10, 14], [2, 7, 13]] };
+const COMP = { chop: [[0, 6], [0, 3, 10], [0, 7, 10], [2, 8, 11]], piano: [[0, 6], [6, 14], [2, 10], [4, 14], [0, 10]], rave: [[0, 3, 6, 10, 13], [0, 6, 12], [0, 3, 8, 11]], skank: [[2, 6, 10, 14]], organ: [[2, 6, 10, 14]], rhodes: [[0], [0, 10], [0, 7], [0, 11]], stab: [[3, 10], [3, 10, 14], [2, 7, 13]], wire: [[6], [3, 11], [6, 14], [10]], clav: [[2, 3, 6, 10, 11, 14], [0, 3, 6, 7, 10, 13], [3, 6, 11, 14], [1, 4, 7, 10, 14, 15], [2, 6, 7, 11, 13]] };
+// FUNK の低音の型。T＝親指、P＝はじく、F＝和音の上のほう、g＝音程のないゴースト、A＝次の根音へ寄る、.＝休み
+const SLAP = ['T..gP..T..TgP.A.', 'T.gT..P...T.FgP.', 'T...gTP.g.T..PA.', 'T.....gP..TgT.F.', 'T.gP..T..g.TP.A.', 'T..F..gP.T....PA'];
 const CELLS = [[0, 4, 6, 8], [0, 3, 6, 12], [2, 4, 8, 10, 12], [0, 6, 8, 14], [0, 2, 4, 8], [4, 6, 10, 12], [0, 8, 10], [0, 3, 6, 8, 11], [6, 8, 12], [0, 4, 8, 11, 14]];
 const pc = n => ((n % 12) + 12) % 12, VO = ['AHH', 'FRESH', 'OH YEAH', 'YEAH', 'HEY', 'YO', 'YO, LOW', 'WOOH', "LET'S GO", 'TURN IT UP', 'AW YEAH', 'IN THE MIX', 'LOOO', 'CHOIR'];
 
@@ -52,7 +62,12 @@ export class Composer {
     this.dr = this.pick(this.of('drums').drums); this.co = this.pick(COMP[this.of('keys').keys]); this.cell = this.pick(CELLS); this.cell2 = this.pick(CELLS);
     this.peg = this.r(); this.hornR = this.pick([[0, 3], [6, 8], [0, 3, 6], [10, 12, 14], [14], [4, 7, 12]]); this.eu = [3 + Math.floor(this.r() * 5), Math.floor(this.r() * 16), Math.floor(this.r() * 3)];
     this.vo = this.pick([[0], [0, 8], [6, 8], [12, 14], [0, 3, 6], [14]]); this.voN = this.pick(VO); this.voA = this.r() < .55 ? this.pick(['STUTTER', 'CHOPPED', 'SUNG', 'CHOIR', 'HIGH', 'LOW', 'ECHO']) : ''; if (!this.tune || ++this.tuneN > 2) this.newTune();
-    this.lastBass = 36 + this.ch[0].r % 12; this.lastLead = 72; this.motif = null; this.bars = [0, 1, 2, 3].map(i => this.bar(i)); this.uses = 0;
+    this.lastBass = 36 + this.ch[0].r % 12; this.lastLead = 72; this.motif = null; this.line303(); this.sl = this.pick(SLAP); this.bars = [0, 1, 2, 3].map(i => this.bar(i)); this.uses = 0;
+  }
+  // ACID の節：16個の升目に、音・高さ・強さ・滑り。毎回書き直さず、1〜3升だけ替える。だから、気づくと違う曲になっている
+  line303() {
+    const one = k => { const x = this.r(); return { on: k == 0 || this.r() < .72, d: x < .5 ? 0 : x < .6 ? 1 : x < .75 ? 3 : x < .84 ? 5 : x < .92 ? 7 : 10, o: this.r() < .24 ? 12 : 0, acc: this.r() < .3, sl: this.r() < .27 } };
+    if (!this.p303 || this.r() < .12) this.p303 = Array.from({ length: 16 }, (_, k) => one(k)); else for (let i = 0, n = 1 + Math.floor(this.r() * (1 + this.acc * 4)); i < n; i++) { const k = Math.floor(this.r() * 16); this.p303[k] = one(k) }
   }
   // なめらかにつながる押さえ方（前の和音からいちばん動かない形）
   voice(r, q) {
@@ -65,7 +80,7 @@ export class Composer {
   scaleAt(c) { const base = this.G.scale.map(x => pc(this.root() + x)), t = c.tones; return [...new Set([...t, ...base.filter(x => !t.includes(pc(x - 1)))])] }
 
   bar(b) {
-    const ev = [], A = this.acc, add = (p, v, k, g, n, l) => ev.push({ p, v, k, g, n, l }), last = b == 3;
+    const ev = [], A = this.acc, add = (p, v, k, g, n, l) => { const e = { p, v, k, g, n, l }; ev.push(e); return e }, last = b == 3;
     // 太鼓
     const D = this.of('drums'), dr = b == 3 && this.r() < .3 + A * .5 ? this.pick(D.drums) : this.dr;
     for (const v in dr) for (let k = 0; k < 16; k++) { const d = +dr[v][k]; if (d == 9 || (d && this.r() < d / 9 * (.45 + A * .9))) add('drums', v, k, d == 9 ? (k % 4 && v == 'hat' ? .7 : 1) : .3 + d * .05) }
@@ -88,12 +103,15 @@ export class Composer {
       const c2 = this.at(b, 8); let n = R; const w = [R]; for (let i = 1; i < 4; i++) { const t = i == 2 && c2 != c ? [c2.r] : this.scaleAt(c); n = i == 3 ? nx + (this.r() < .5 ? 1 : -1) : this.near(n + this.pick([2, 3, 4, -2, -3]), t); if (n > 50) n -= 12; if (n < 28) n += 12; w.push(n) } w.forEach((n, i) => { add('bass', s, i * 4, .9, n, 3.6); if (this.r() < .16 + this.acc * .2) add('bass', s, i * 4 + 2, .5, n, 1) }); return }
     if (s == 'pick') { const up = c.tones.includes(pc(c.r + 4)) ? 4 : 3, w = this.pick([[0, up, 7, up], [0, 7, 9, 7], [0, up, 7, 12], [0, 0, 7, 7]]); w.forEach((x, i) => { const n = R + x > 48 ? R + x - 12 : R + x; add('bass', s, i * 4, .95, n, 1.8); add('bass', s, i * 4 + 2, .75, i == 3 ? nx + (nx > R ? -1 : 1) : n, 1.6) }); return }
     if (s == 'reese') { if (this.peg < .5) { add('bass', s, 0, .9, R, 7.5); add('bass', s, 8, .9, low(this.at(b, 8).r), 5.5); add('bass', s, 14, .8, R + 12, 1.5) } else for (const k of [0, 3, 6, 8, 11, 14]) add('bass', s, k, .85, low(this.at(b, k).r) + (k == 6 || k == 14 ? 12 : 0), 1.6); return }
+    if (s == 'acid') { let was = null; this.p303.forEach((q, k) => { const o = b == 3 && k > 11 && this.r() < .3 + this.acc * .4 ? { ...q, on: true, o: this.r() < .5 ? 12 : 0, sl: this.r() < .5 } : q; if (!o.on) { was = null; return } const r = low(this.at(b, k).r), n = r + o.d + o.o, e = add('bass', s, k, o.acc ? 1 : .7, n, o.sl ? 1.15 : .62); e.acc = o.acc; if (was != null && was != n) e.from = was; was = o.sl ? n : null }); return }
+    if (s == 'slap') { const t = b == 3 && this.r() < .6 ? this.pick(SLAP) : this.sl; [...t].forEach((x, k) => { if (x == '.' || x == 'g' && this.r() < .2) return; const cc = this.at(b, k), r = low(cc.r), n = x == 'P' ? r + 12 : x == 'F' ? r + (cc.tones.includes(pc(cc.r + 10)) ? 10 : 7) : x == 'A' ? nx + (nx > r ? -1 : 1) : r; let l = 1; while (l < 4 && t[k + l] == '.') l++; add('bass', s, k, x == 'g' ? .5 : x == 'P' ? .85 : k ? .85 : 1, n, x == 'P' ? .7 : x == 'g' ? .3 : Math.min(2.6, l * .82)).art = x }); return }
     const P = { sub: [[0, 6, 10], [0, 7, 10, 14], [0, 3, 10], [0, 8, 11]], dub: [[0, 3, 6, 11], [2, 4, 8, 11, 14], [0, 6, 8, 14], [3, 6, 8, 10]], round: [[0, 7, 10], [0, 9, 10], [0, 11]], crush: [[2, 3, 6, 10, 11, 13, 14], [0, 3, 6, 8, 11, 14], [2, 6, 7, 10, 14, 15]] }[s];
     const p = P[Math.floor(this.peg * P.length) % P.length]; p.forEach((k, i) => { const cc = this.at(b, k), r = low(cc.r), x = i == 0 ? r : i == p.length - 1 && this.r() < .4 ? (nx > r ? nx - 1 : nx + 1) : this.pick([r, r, five, r + 12, this.near(r + 4, cc.tones)]); add('bass', s, k, i ? .8 : 1, x > 50 ? x - 12 : x, Math.min(5, ((p[i + 1] ?? 16) - k) * (s == 'crush' ? .8 : .92))) });
   }
   keysBar(b, add) {
     const s = this.of('keys').keys, jit = this.r() < this.acc * .5 && COMP[s].length > 1 ? this.pick(COMP[s]) : this.co;
-    for (const k of jit) { const c = this.at(b, k), l = { chop: 2.6, piano: this.r() < .4 ? 3 : 1, rave: 1.4, skank: .7, organ: .8, rhodes: 16 / jit.length, stab: 1.6 }[s]; add('keys', s, k, k % 8 ? .8 : 1, s == 'rave' ? c.v.map(n => n + 12) : c.v, l) }
+    for (const k of jit) { const c = this.at(b, k), l = { chop: 2.6, piano: this.r() < .4 ? 3 : 1, rave: 1.4, skank: .7, organ: .8, rhodes: 16 / jit.length, stab: 1.6, wire: 1.2, clav: .5 }[s]; add('keys', s, k, k % 8 ? .8 : 1, s == 'rave' ? c.v.map(n => n + 12) : c.v, l) }
+    if (s == 'clav' && b % 2 == 0) add('keys', 'rhodes', 0, .42, this.at(b, 0).v, 12);   // 奥で1回だけ、夜の電気ピアノ
     if (s == 'organ') for (const k of [3, 7, 11, 15]) if (this.r() < .6) add('keys', 'bubble', k, .5, this.at(b, k).v, .6);
   }
   leadBar(b, add) {
@@ -102,6 +120,10 @@ export class Composer {
       const o = this.peg < .33 ? [0, 1, 2, 1, 3, 2, 1, 2] : this.peg < .66 ? [0, 3, 2, 3, 1, 3, 2, 3] : [0, 0, 1, 0, 2, 0, 3, 1]; for (let k = 0; k < 16; k++) { const c = this.at(b, k), t = [...c.v.slice(0, 3), c.v[0] + 12]; if (this.r() < .93) add('lead', s, k, k % 4 ? .7 : 1, t[o[k % 8]] + 12, .9) } return }
     if (s == 'mute') { // JAZZ：8分の長い息。休みも旋律のうち
       if (this.r() < .3) return; let n = this.lastLead, d = this.r() < .5 ? 1 : -1; const from = this.pick([0, 2, 4, 6]), to = this.pick([10, 12, 14, 16]); for (let k = from; k < to; k += 2) { if (this.r() < .14) { if (this.r() < .5) k += 2; continue } if (n > 82) d = -1; if (n < 66) d = 1; if (this.r() < .22) d = -d; const c = this.at(b, k); n = k % 4 == 0 ? this.near(n + d * 2, c.tones, d) : this.r() < .2 ? this.near(n + d * 2, c.tones, d) - d : this.near(n + d * 2, this.scaleAt(c), d); add('lead', s, k, k % 8 ? .7 : .95, n, k + 2 >= to ? 4 : 1.8) } this.lastLead = n; return }
+    if (s == 'twin') { // ACID：もう1台が、低音の節の後ろ半分だけを上で返す。2小節に1回は黙る
+      if (b % 2 == 0 && this.peg < .7) return; let was = null; this.p303.forEach((q, i) => { const k = (i + 3) % 16; if (!q.on || !q.acc && k % 4 > 1 || k < (this.peg < .4 ? 8 : 4)) return void (was = null); const n = 57 + pc(this.at(b, k).r + q.d - 57) + q.o, e = add('lead', s, k, q.acc ? .95 : .65, n, q.sl ? 1.15 : .6); if (was != null) e.from = was; was = q.sl ? n : null }); return }
+    if (s == 'wah') { // FUNK：短い合いの手。同じ音をしつこく刻んで、半音から入って、すぐ黙る。歌い上げない
+      if (this.r() < (b % 2 ? .12 : .6)) return; const at = this.pick([[6, 7, 10, 11], [8, 10, 11, 14], [2, 3, 6, 10], [10, 11, 13, 14], [7, 8, 10, 14]]), c0 = this.at(b, 0), blues = [0, 3, 5, 6, 7, 10].map(x => pc(this.root() + x)); let n = this.near(67 + Math.floor(this.r() * 5), c0.tones); at.forEach((k, i) => { const c = this.at(b, k); if (i && this.r() < .55) n = this.near(n + this.pick([-3, -2, 3]), k % 4 == 0 ? c.tones : blues); if (k % 4 == 0) n = this.near(n, c.tones); if (n > 77) n -= 12; const e = add('lead', s, k, i ? .75 : .95, n, i == at.length - 1 ? 1.8 : .6); if (!i) e.from = n - 1 }); this.lastLead = n; return }
     // ほか：1小節目の節を、2小節目で答え、3小節目でくり返し、4小節目で終わる
     const cell = b == 1 ? this.cell2 : b == 3 ? this.cell2.slice(0, 2) : this.cell; if (b == 1 && this.peg < .3) return;
     if (!this.motif) { let n = 0; this.motif = this.cell.map(() => n += this.pick([-2, -1, 1, 2, 0, 3])) }
@@ -112,7 +134,7 @@ export class Composer {
   newTune() { this.tuneN = 0; const mv = () => this.pick([1, 1, -1, -1, 1, -1, 0, 2, -2]), cell = this.pick([[0, 4, 6, 8, 12], [0, 6, 8, 12], [0, 2, 4, 8, 12], [2, 4, 6, 8, 12, 14], [0, 3, 6, 8, 12], [4, 6, 8, 12]]), leap = Math.floor(this.r() * (cell.length - 1)) + 1, up = this.pick([3, 4, 4, 5]);
     this.tune = { cell, step: cell.map((_, i) => i == 0 ? 0 : i == leap ? up : i == leap + 1 ? -1 : mv()), from: this.pick([0, 1, 2]), seq: this.pick([1, 1, -1, 2]), close: this.pick([[0, 4, 6, 8], [0, 4, 8], [0, 2, 4, 8]]) } }
   sings(b, add, v) {
-    const T = this.tune, lo = { flute: 74, brass: 66, melodica: 69, mallet: 76, bell: 74, mute: 69 }[v] || 72, sc = this.G.scale.map(x => pc(this.root() + x)), walk = (n, d) => { for (let i = 0; i < Math.abs(d); i++) do n += Math.sign(d); while (!sc.includes(pc(n))); return n }, put = (k, n, l, g = 1) => { while (n > lo + 13) n -= 12; while (n < lo - 7) n += 12; add('lead', v, k, g, n, l); if (b >= 2 && l >= 3) add('lead', v, k, g * .42, this.near(n - 4, this.at(b, k).tones, -1), l); this.lastLead = n; return n };
+    const T = this.tune, lo = { flute: 74, brass: 66, melodica: 69, mallet: 76, bell: 74, mute: 69, twin: 66, wah: 67 }[v] || 72, sc = this.G.scale.map(x => pc(this.root() + x)), walk = (n, d) => { for (let i = 0; i < Math.abs(d); i++) do n += Math.sign(d); while (!sc.includes(pc(n))); return n }, put = (k, n, l, g = 1) => { while (n > lo + 13) n -= 12; while (n < lo - 7) n += 12; add('lead', v, k, g, n, l); if (b >= 2 && l >= 3) add('lead', v, k, g * .42, this.near(n - 4, this.at(b, k).tones, -1), l); this.lastLead = n; return n };
     if (b == 0) this.first = this.near(walk(lo, T.from), this.at(0, 0).tones); const cell = b == 3 ? T.close : b == 1 ? T.cell.slice(0, -1) : T.cell; let n = b == 1 ? walk(this.first, T.seq) : b == 3 ? this.lastLead : this.first;
     cell.forEach((k, i) => { const c = this.at(b, k), end = i == cell.length - 1; if (b == 3) n = end ? this.near(n, [this.at(b, k).r], -1) : walk(n, i ? -1 : 0); else if (i) n = walk(n, T.step[i]); if (!end && k % 8 == 0 || !end && b != 3 && !i) n = this.near(n, c.tones, i && T.step[i] < 0 ? -1 : 1); if (end && b == 1) n = this.near(n, [c.tones[2] ?? c.r, c.tones[1]]); n = put(k, n, Math.min(end ? 7 : 6, ((cell[i + 1] ?? 16) - k) * .96), k % 4 ? .82 : 1) });
   }

@@ -32,11 +32,13 @@ const KITS = {
   live: () => ({ kick: soft(kick(125, 62, .018, .11, .5, 1.7), 4500), snare: snare(212, .06, .1, .8, 1100, 1.6), hat: metal(.11, .028, 40, 6500) }),
   dub: () => ({ kick: soft(kick(96, 46, .03, .24, .15, 1.8), 2200), snare: snare(178, .09, .11, .9, 700), hat: soft(metal(.08, .02, 39, 6000), 8000) }),
   dust: () => ({ kick: soft(kick(112, 52, .03, .15, .12, 1.6), 1500, 80, 2), snare: soft(snare(170, .06, .09, .55, 700, 1.3), 3800, 60, 3), hat: soft(metal(.08, .02, 38, 5000), 5200, 50, 3) }),
+  nine: () => ({ kick: kick(240, 50, .02, .2, .8, 2.6), snare: snare(205, .05, .1, .7, 1500, 1.9), hat: metal(.07, .014, 45, 8600), open: metal(.42, .1, 45, 7600), tom: ping([88, 132], .15, 6, .25) }),
+  dry: () => ({ kick: soft(kick(118, 58, .016, .09, .7, 2), 5200), snare: snare(232, .045, .055, .85, 1400, 1.8), hat: metal(.06, .013, 44, 7600), open: metal(.22, .05, 44, 7000), rim: ping([1500, 410], .012, 0, .7) }),
   machine: () => ({ kick: kick(225, 47, .026, .22, .5, 2.4), snare: snare(200, .05, .1, .6, 1300), hat: metal(.07, .017, 43, 8000) }),
 };
 const GAIN = { kick: .95, snare: .62, clap: .55, hat: .26, open: .24, ride: .3, crash: .28, pedal: .2, rim: .5, tom: .6, conga: .5, block: .32, bell: .3 };
 // ジャンルごとの部屋：残響、やまびこの長さ（16分）、上の開き、音量のならし
-const ROOM = { hiphop: [.12, 3, 12000, .82], jazz: [.3, 2, 15000, 1.6], paranoia: [.16, 3, 17000, .56], ska: [.2, 2, 16000, 1.05], reggae: [.22, 3, 10500, .7], lofi: [.24, 4, 6800, .95], origin: [.3, 3, 17000, .62] };
+const ROOM = { hiphop: [.12, 3, 12000, .82], jazz: [.3, 2, 15000, 1.6], paranoia: [.16, 3, 17000, .56], ska: [.2, 2, 16000, 1.05], reggae: [.22, 3, 10500, .7], lofi: [.24, 4, 6800, .95], origin: [.3, 3, 17000, .62], acid: [.14, 3, 17000, .6], funk: [.07, 3, 14000, 1] };
 
 export class Sound {
   constructor() {
@@ -63,13 +65,15 @@ export class Sound {
     this.throw = g(0); this.pre0 = g(1); this.tone.connect(this.throw).connect(this.dly);
     // 階段の歪み（ORIGIN の低音：蛙の喉のようなデジタルの声）
     this.stair = C.createWaveShaper(); const cv = new Float32Array(2048); for (let i = 0; i < 2048; i++) cv[i] = Math.round(Math.sin((i / 1023.5 - 1) * 2.3) * 4.5) / 4.5; this.stair.curve = cv; this.stLp = this.filt('lowpass', 900, 5, null); const sg = g(.34); this.stair.connect(this.stLp).connect(sg).connect(B.bass);
+    // 歪み（ACID の低音と、もう1台の線）
+    const fuzz = (drive, lv, to) => { const w = C.createWaveShaper(), c = new Float32Array(1025), o = g(lv); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * drive); w.curve = c; w.oversample = '2x'; w.connect(o).connect(to); return w }; this.fuzz = fuzz(3.2, .5, B.bass); this.fuzz2 = fuzz(2.4, .34, B.lead);
     // SCREAM：強い共鳴の低域／高域通過と、動かした速さで鳴く同じ高さの鋸
     this.lp = this.filt('lowpass', 20000, .7, null); this.hp = this.filt('highpass', 20, .7, null); this.pre.connect(this.lp).connect(this.hp); this.scr = null;
     this.cry = C.createOscillator(); this.cry.type = 'sawtooth'; this.cry.frequency.value = 400; this.cryF = this.filt('bandpass', 400, 5, null); this.cryG = g(0); this.cry.connect(this.cryF).connect(this.cryG); this.cry.start();
     await this.initScratch(); this.hp.connect(this.scr); this.cryG.connect(this.scr);
     const cp = C.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 3; cp.attack.value = .012; cp.release.value = .16;
     const lim = C.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09;
-    this.master = g(.8); const ls = this.filt('lowshelf', 110, .7, null), hs = this.filt('highshelf', 3800, .7, null); ls.gain.value = -3; hs.gain.value = 6; this.scr.connect(ls).connect(hs).connect(cp).connect(lim).connect(this.master).connect(C.destination);
+    this.master = g(.8); const ls = this.filt('lowshelf', 110, .7, null), hs = this.filt('highshelf', 3800, .7, null); ls.gain.value = -3; hs.gain.value = 6; this.scr.connect(ls).connect(hs).connect(cp).connect(lim).connect(this.master); this.out = g(1); this.master.connect(this.out).connect(C.destination); // 録画・配信は master から、耳へは out から
     this.an = C.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = .7; this.master.connect(this.an); this.spec = new Uint8Array(1024); this.wave = new Float32Array(2048);
     // 風と、レコードのぷちぷち
     const loop = (buf, out) => { const s = C.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(out); s.start(); return s };
@@ -127,20 +131,22 @@ export class Sound {
   pump() { const ahead = document.hidden ? .6 : .12, now = this.c.currentTime; if (this.next < now - .3) this.next = now + .05; while (this.next < now + ahead) this.tick() }
   atBar(f) { this.todo.push(f) }
   tick() {
-    const k = this.step % 16, t = this.next, M = this.comp;
+    // 2台目の曲に合わせる：小節の頭で、早ければ待ち、遅ければ途中から入る。小さなずれは1歩ごとに少しずつ寄せる
+    const F = this.guide?.(), M = this.comp; let k = this.step % 16, t = this.next, er = 0; if (F) { this.bpm = F.bpm; er = this.next - k * this.st - F.t0; er -= Math.round(er / F.m) * F.m; if (!k && er < -.3 * this.st) { this.next -= er; return } }
     if (k == 0) {
       this.bar++; const T = this.todo; this.todo = []; T.forEach(f => f(t)); this.onBar(this.bar, t); this.evs = M.next(this.bar);
       if (this.half >= this.bar) { const h = this.bar % 2 * 8; this.evs = this.evs.flatMap(e => e.p != 'drums' ? [e] : e.v == 'snare' || e.v == 'clap' || e.v == 'rim' ? [] : e.k >= h && e.k < h + 8 ? [{ ...e, k: (e.k - h) * 2 }] : []).concat({ p: 'drums', v: 'snare', k: 8, g: 1 }) }
       const s = this.songs[0]; if (s) { for (const e of s.ev) if (e.b == s.at) this.evs = this.evs.concat({ p: 'vault', v: 'vault', k: e.k, g: s.loud ? 1.15 : .7, n: e.n, l: e.l, hex: e.hex, i: e.i, note: s.note, loud: s.loud, old: s.old || 0, ghost: e.ghost }); if (++s.at >= s.bars) this.songs.shift() }
     }
-    this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t);
+    if (F && !k && er > .3 * this.st) { const n = Math.min(15, Math.round(er / this.st)); this.step += n; k += n; er -= n * this.st }
+    if (!F) this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t);
     if (this.heartUntil >= this.bar) { if (k % 8 == 0) this.heart(t); if (k == 0) this.riser(t, st * 16) }
     else { for (const e of this.evs) if ((e.k | 0) == k && this.on(e)) this.play(e, t + (e.k - k) * st + (M.late(e, st) || 0), st); this.extras(k, t, st) }
-    this.step++; this.next += st;
+    this.step++; this.next += st - (F && Math.abs(er) < .5 * st ? clamp(er * .2, -.01, .01) : 0);
   }
   on(e) { const p = e.p; if (p == 'vault') return true; if (this.solo >= this.bar && ['keys', 'lead', 'horns', 'strings'].includes(p)) return false; const thin = this.thin >= this.bar; if (p in this.ai) return this.ai[p] && !thin || this.hot >= this.bar && p != 'voice'; if (this.mute >= this.bar && (p == 'drums' || p == 'bass')) return false; if (p == 'drums' && this.cut) return false; return this.you[p] && !(thin && (p == 'keys' || p == 'lead')) }
   // ジャンルの色を替える
-  look(tc = .4) { const t = this.c.currentTime, G = GENRES[this.g], [rv, d, top, lv] = ROOM[this.g], to = (p, v) => tc ? p.setTargetAtTime(v, t, tc) : p.setValueAtTime(v, t); to(this.revG.gain, rv * 1.5); to(this.dly.delayTime, d * 15 / (G.bpm * this.pitch)); to(this.tone.frequency, top); to(this.wowG.gain, G.wow ? .0011 : 0); to(this.pre.gain, .8 * lv); to(this.dust.gain, { lofi: .16, hiphop: .08, reggae: .05, jazz: .03 }[this.g] || 0); this.kit(this.g) }
+  look(tc = .4) { const t = this.c.currentTime, G = GENRES[this.g], [rv, d, top, lv] = ROOM[this.g], to = (p, v) => tc ? p.setTargetAtTime(v, t, tc) : p.setValueAtTime(v, t); to(this.revG.gain, rv * 1.5); to(this.dly.delayTime, d * 15 / (this.guide?.()?.bpm || G.bpm * this.pitch)); to(this.tone.frequency, top); to(this.wowG.gain, G.wow ? .0011 : 0); to(this.pre.gain, .8 * lv); to(this.dust.gain, { lofi: .16, hiphop: .08, reggae: .05, funk: .05, jazz: .03 }[this.g] || 0); this.kit(this.g) }
   go(g) { this.comp.go(g); this.kit(g); this.look() }
   // ── つまみ（0..1）
   set(name, v) {
@@ -153,7 +159,7 @@ export class Sound {
       if (x) { const c = clamp(d < 0 ? f * .5 : f * .7, 70, 4200), G = this.cryG.gain; to(this.cry.frequency, c, .015); to(this.cryF.frequency, c * 2, .015); G.cancelScheduledValues(t); G.setTargetAtTime(.42 * Math.min(1, sp / .9) ** .8, t, .012); G.setTargetAtTime(0, t + .09, .11) }
     }
     if (name == 'melt') { const x = (v - .5) * 2, a = Math.abs(x) < .07 ? 0 : (Math.abs(x) - .07) / .93; this.set('echo', x < 0 ? a : 0); this.set('crush', x > 0 ? a : 0) }
-    if (name == 'echo') { to(this.throw.gain, v * .8); to(this.fb.gain, .38 + v * .4) } if (name == 'crush') this.tape({ crush: v }); if (name == 'volume' && this.running) to(this.master.gain, v * v * 1.25); if (['hands', 'nature', 'secret'].includes(name)) this.levels();
+    if (name == 'echo') { to(this.throw.gain, v * .8); to(this.fb.gain, .38 + v * .4) } if (name == 'crush') this.tape({ crush: v }); if (name == 'volume') { this.two?.vol(v); if (this.running) to(this.master.gain, v * v * 1.25) } if (['hands', 'nature', 'secret'].includes(name)) this.levels();
   }
   levels() { const t = this.c.currentTime, x = this.v.hands, to = (p, v) => p.setTargetAtTime(v, t, .03); to(this.youG.gain, Math.min(1, (1 - x) * 1.8 + .1)); to(this.aiG.gain, Math.min(1, x * 1.8) * .95); const N = this.v.nature, ramp = (a, b) => clamp((N - a) / (b - a)); to(this.b.nature.gain, N * 1.2); if (this.rainG) { to(this.riverG.gain, .9 * ramp(.12, .35) * (1 - ramp(.55, .8))); to(this.rainG.gain, 1.5 * ramp(.55, .95)) } to(this.b.vault.gain, this.v.secret) }
   // ── 皿
@@ -177,22 +183,22 @@ export class Sound {
   play(e, t, st) {
     t = Math.max(t, this.c.currentTime + .002); const d = (e.l || 1) * st, B = this.b, g = e.g, G = this.g, n = e.n, W = this.dub >= this.bar; this.q.push({ t, p: e.p, v: e.v, g, n, hex: e.hex, i: e.i, note: e.note, d });
     if (e.p == 'drums') {
-      const x = this.hit(e.v, t, g, B.drums, e.v == 'tom' ? hz(n) / hz(45) : 1 + rnd() * .012);
+      const x = this.hit(e.v, t, g, B.drums, e.v == 'tom' && n != null ? hz(n) / hz(45) : 1 + rnd() * .012);
       if (e.v == 'kick') { this.kickAt = t; const D = GENRES[G].duck; for (const k of [this.duck, this.duck2]) { k.gain.cancelScheduledValues(t); k.gain.setValueAtTime(1 - D, t); k.gain.linearRampToValueAtTime(1, t + Math.min(.32, st * 3)) } }
       if (['snare', 'rim', 'clap'].includes(e.v)) { this.send(x, this.rev, .22); if (W || G == 'reggae' && Math.random() < .28) this.send(x, this.dly, .85) } else if (W && e.v == 'open') this.send(x, this.dly, .5); return;
     }
-    if (e.p == 'bass') return this.bass(e.v, t, this.solo >= this.bar ? (x => x < 28 ? x + 12 : x)(24 + this.comp.root()) : n, g, d, B.bass);
+    if (e.p == 'bass') return this.bass(e.v, t, this.solo >= this.bar ? (x => x < 28 ? x + 12 : x)(24 + this.comp.root()) : n, g, d, B.bass, this.solo >= this.bar ? {} : e);
     if (e.p == 'keys') { if (this.own && !(this.step % 32 < 4)) return this.slice(t, d, g, e.k); return this.keys(e.v, t, n, g, d, B.keys) }
-    if (e.p == 'lead') return this.lead(e.v, t, n, g, d, B.lead, st);
+    if (e.p == 'lead') return this.lead(e.v, t, n, g, d, B.lead, st, e);
     if (e.p == 'horns') return this.brass(t, n, g, d, B.horns);
-    if (e.p == 'strings') { const x = this.hold(t, Math.min(.5, d * .3), .05 * g, d, .35, B.strings), f = this.filt('lowpass', 2600, .4, x); this.send(x, this.rev, .8); for (const m of n) for (const c of [-8, 7]) this.osc('sawtooth', hz(m), t, d + .4, f, c); return }
+    if (e.p == 'strings') { const x = this.hold(t, Math.min(.5, d * .3), .05 * g, d, .35, B.strings), f = this.filt('lowpass', G == 'funk' ? 850 : 2600, .4, x); this.send(x, this.rev, .8); for (const m of n) for (const c of [-8, 7]) this.osc('sawtooth', hz(m), t, d + .4, f, c); return }
     if (e.p == 'perc') { const x = this.hit(e.v, t, g, B.perc, 2 ** ((n - 63) / 12)); this.send(x, this.rev, .3); return }
     if (e.p == 'voice') { if (e.art) return void this.speak(e.v, e.art, t, B.voice, .8 * g); this.bit(e.v, t, { rate: 2 ** ((((n + 6) % 12) - 6) / 24), len: .9, g: .75 * g, dly: .3, out: B.voice, hp: 160 }); return }
     if (e.p == 'vault') { // 暗号の旋律：ガラスの音に、打刻の小さなクリック
       const x = this.env(t, .004, .2 * g, Math.max(.5, d * 1.4), B.vault); this.send(x, this.dly, .5); this.send(x, this.rev, .55 + .6 * (e.old || 0)); if (e.loud && !e.ghost) this.osc('sine', hz(n) / 2, t, d + .6, this.env(t, .01, .13, Math.max(.5, d * 1.2), B.vault)); this.osc('sine', hz(n), t, d + 1, x); this.osc('triangle', hz(n) * 2.003, t, .4, this.env(t, .002, .07, .3, B.vault)); this.osc('sine', hz(n) * 5.01, t, .12, this.env(t, .001, .05, .09, B.vault)); this.osc('square', 2000 + (e.i * 137) % 2400, t, .012, this.env(t, .001, .035, .012, B.vault)) }
   }
   slice(t, d, g, k) { const s = this.c.createBufferSource(), n = 16, L = this.ownB.duration; s.buffer = this.ownB; const x = this.hold(t, .004, .55 * g, Math.min(d * 1.2, .8), .03, this.b.keys); s.connect(x); s.start(t, L * (((this.bar % 4) * 4 + k * 5) % n) / n * .92) }
-  bass(v, t, n, g, d, out) {
+  bass(v, t, n, g, d, out, e = {}) {
     const f = hz(n), slide = (o, x = 1.5, s = .03) => { o.frequency.setValueAtTime(o.f0 * x, t); o.frequency.exponentialRampToValueAtTime(o.f0, t + s) }, S = (type, f0, dd, dest, det) => { const o = this.osc(type, f0, t, dd, dest, det); o.f0 = f0; return o };
     if (v == 'sub') { const e = this.hold(t, .006, .62 * g, d * .9, .06, out); slide(S('sine', f, d + .1, e), 1.35, .04); const x = this.hold(t, .006, .13 * g, d * .8, .05, out); S('triangle', f * 2, d + .1, this.filt('lowpass', 700, 1, x)) }
     if (v == 'upright') { const e = this.env(t, .006, .75 * g, .62, out), l = this.filt('lowpass', 900, 1.2, e); this.sweep(l, t, 1500, 700, .5, 260); slide(S('triangle', f, .7, l), 1.06, .05); S('sine', f, .7, this.env(t, .004, .3 * g, .5, out)); this.nz(t, .03, .06, 'bandpass', 1700, 1.5, out) }
@@ -201,7 +207,17 @@ export class Sound {
     if (v == 'dub') { const e = this.hold(t, .012, .75 * g, d * .85, .08, out); slide(S('sine', f, d + .1, e), 1.12, .04); S('triangle', f, d + .1, this.filt('lowpass', 260, 1, this.hold(t, .01, .4 * g, d * .8, .07, out))) }
     if (v == 'round') { S('sine', f, d + .2, this.hold(t, .02, .6 * g, d * .9, .12, out)); S('sine', f * 2, d + .1, this.env(t, .01, .13 * g, .35, out)) }
     if (v == 'crush') { const b = this.brain(), e = this.env(t, .004, .85 * g, d, this.stair), c = S('sine', f * 2, d + .05, e), m = this.G(0); slide(S('sine', f, d + .05, this.env(t, .004, .5 * g, d, out)), 1.6, .035); m.gain.setValueAtTime(f * (3 + 7 * b.focus), t); m.gain.exponentialRampToValueAtTime(f * .3, t + d); m.connect(c.frequency); this.osc('sine', f * [1, 3, 1.5, 2][(this.step >> 2) % 4], t, d + .05, m); this.sweep(this.stLp, t, 260, 500 + 2600 * b.focus + 900 * b.pulse, d, 240) }
+    if (v == 'acid') this.squelch('sawtooth', t, f, g, d, this.fuzz, e, 1), S('sine', f, d + .05, this.hold(t, .004, .34 * g, d * .85, .03, out));
+    if (v == 'slap') { const a = e.art || 'T'; // T＝親指、P＝はじく、g＝音程のない打音、F・A＝指
+      if (a == 'g') { this.nz(t, .035, .3 * g, 'bandpass', 420, 2, out); S('sine', f, .06, this.env(t, .002, .3 * g, .045, out)); return }
+      const pop = a == 'P', x = this.hold(t, .003, (pop ? .42 : .5) * g, Math.max(.05, d * .9), .035, out), h = this.filt('highpass', pop ? 170 : 40, .7, x), l = this.filt('lowpass', 1200, pop ? 5 : 3.5, h); this.sweep(l, t, pop ? 5600 : a == 'T' ? 2900 : 1300, pop ? 2300 : 880, Math.max(.12, d), 420);
+      const o = S('sawtooth', f, d + .1, l); if (pop) slide(o, .944, .03); if (a == 'A') slide(o, .944, .07); S('square', f, d + .1, l, 4); if (!pop) S('sine', f, d + .1, this.hold(t, .003, .42 * g, Math.max(.05, d * .85), .04, out)); if (a == 'T' || pop) this.nz(t, .016, (pop ? .34 : .22) * g, 'bandpass', pop ? 3400 : 1900, 1.2, out) }
   }
+  // 303 のうねり。鋭い低域通過を2段。集中と、ゆっくりした波で開く。強い音は大きく開き、from があれば前の音から滑ってくる
+  squelch(type, t, f, g, d, out, e, up) {
+    const b = this.brain(), op = clamp(.12 + .5 * b.focus + .22 * Math.sin(this.step / 91) + .16 * Math.sin(this.step / 37) + .2 * b.pulse), c = 210 * up * 2 ** (op * 3.3), x = this.hold(t, .004, (e.acc ? .62 : .42) * g, d * .9, .025, out), l2 = this.filt('lowpass', c, 2, x), l = this.filt('lowpass', c, 13 + 7 * op, l2), top = Math.min(9500, c * (e.acc ? 4.6 : 2.5)), dd = Math.max(.1, e.acc ? d * .8 : d);
+    for (const [k, m] of [[l, 1], [l2, 1.5]]) { k.frequency.setValueAtTime(top * m, t); k.frequency.exponentialRampToValueAtTime(c * m, t + dd) }
+    const o = this.osc(type, f, t, d + .06, l); if (e.from != null) { o.frequency.setValueAtTime(hz(e.from), t); o.frequency.exponentialRampToValueAtTime(f, t + .06) } return x }
   keys(v, t, ns, g, d, out) {
     const N = ns.length ** -.6;
     if (v == 'chop') { const e = this.hold(t, .004, .19 * g * N, d * .9, .03, out), l = this.filt('lowpass', 2300, 1.5, e); this.sweep(l, t, 3600, 2000, d, 1100); this.send(e, this.rev, .4); for (const n of ns) { for (const c of [-13, 11]) { const o = this.osc('sawtooth', hz(n), t, d + .1, l, c); o.detune.setValueAtTime(c - 60, t); o.detune.linearRampToValueAtTime(c, t + .05) } this.osc('triangle', hz(n + 12), t, d + .1, l) } }
@@ -210,8 +226,10 @@ export class Sound {
     if (v == 'skank') { const e = this.env(t, .002, .34 * g * N, .1, out), h = this.filt('highpass', 420, .8, e); this.send(e, this.rev, .35); for (const n of ns) for (const o of [0, 12]) this.osc('sawtooth', hz(n + o), t + (n % 3) * .003, .13, h) }
     if (v == 'organ' || v == 'bubble') { const e = this.hold(t, .004, (v == 'organ' ? .16 : .09) * g * N, d * .8, .02, out); this.send(e, this.rev, .3); if (this.dub >= this.bar || Math.random() < .12) this.send(e, this.dly, .8); for (const n of ns) for (const [m, a] of [[1, 1], [2, .7], [3, .35], [4, .2]]) { const x = this.G(a); x.connect(e); this.osc('sine', hz(n) * m, t, d + .05, x) } }
     if (v == 'stab') { const e = this.env(t, .006, .17 * g * N, d * 1.2, out), l = this.filt('lowpass', 1100, 3, e); this.sweep(l, t, 2600, 1500, d, 660); this.send(e, this.dly, .5); this.send(e, this.rev, .6); for (const n of ns) for (const c of [-9, 8]) this.osc('sawtooth', hz(n), t, d * 1.3, l, c) }
+    if (v == 'wire') { const e = this.env(t, .003, .2 * g * N, .24, out), l = this.filt('lowpass', 900, 12, e), c = 700 + 1900 * this.brain().focus; this.sweep(l, t, c * 2.4, c, .22, 380); this.send(e, this.dly, .7); this.send(e, this.rev, .4); for (const n of ns) for (const c of [-14, 13]) this.osc('sawtooth', hz(n + 12), t, .3, l, c) }
+    if (v == 'clav') { const e = this.env(t, .002, .4 * g * N, Math.max(.07, Math.min(.2, d * 1.4)), out), h = this.filt('highpass', 330, .7, e), w = this.filt('bandpass', 1200, 2.4, h), c = 620 + 1500 * (.5 + .5 * Math.sin(this.step * .37)) * (.55 + .6 * this.brain().focus); this.sweep(w, t, c * .75, c * 1.7, .16, c); this.send(e, this.rev, .12); for (const n of ns.slice(-3)) { this.osc('square', hz(n), t, .26, w); this.osc('sawtooth', hz(n), t, .26, w, 7) } this.nz(t, .012, .06 * g, 'bandpass', 2600, 1.5, out) }
   }
-  lead(v, t, n, g, d, out, st) {
+  lead(v, t, n, g, d, out, st, e = {}) {
     const f = hz(n), dd = Math.max(.12, d);
     if (v == 'flute') { const e = this.hold(t, .04, .17 * g, dd, .1, out); this.send(e, this.dly, .35); this.send(e, this.rev, .5); const o = this.osc('triangle', f, t, dd + .15, e); this.vib(o, t, dd, 16); this.nz(t, dd, .035 * g, 'bandpass', f * 2, 3, out, .02) }
     if (v == 'mute') { const e = this.hold(t, .018, .3 * g, dd * .8, .05, out), l = this.filt('bandpass', 1450, 2.2, e); this.send(e, this.rev, .5); const o = this.osc('sawtooth', f, t, dd + .1, l); this.vib(o, t, dd, 14, 5) }
@@ -220,6 +238,8 @@ export class Sound {
     if (v == 'melodica') { const e = this.hold(t, .03, .14 * g, dd * .9, .06, out), l = this.filt('lowpass', 2400, 1, e); this.send(e, this.dly, .55); const o = this.osc('square', f, t, dd + .1, l); this.osc('sawtooth', f, t, dd + .1, l, 6); this.vib(o, t, dd, 12, 5.8) }
     if (v == 'mallet') { const e = this.env(t, .003, .26 * g, .8, out); this.send(e, this.rev, .6); this.osc('sine', f, t, .9, e); this.osc('sine', f * 3.98, t, .15, this.env(t, .001, .07 * g, .12, out)) }
     if (v == 'bell') { const e = this.env(t, .003, .16 * g, .8, out), c = this.osc('sine', f, t, .9, e), m = this.G(0); m.gain.setValueAtTime(f * 2.2, t); m.gain.exponentialRampToValueAtTime(1, t + .28); this.osc('sine', f * 2, t, .9, m); m.connect(c.frequency); this.send(e, this.dly, .5); this.send(e, this.rev, .6) }
+    if (v == 'twin') { const x = this.squelch('square', t, f, g, d, this.fuzz2, e, 2.2); this.send(x, this.dly, .3) }
+    if (v == 'wah') { const x = this.hold(t, .006, .5 * g, dd * .85, .05, out), w = this.filt('bandpass', 900, 2.6, x); this.sweep(w, t, 560, 1900, Math.max(.16, dd), 820); this.send(x, this.rev, .16); this.send(x, this.dly, .1); const o = this.osc('sawtooth', f, t, dd + .1, w), o2 = this.osc('square', f, t, dd + .1, w, -6); for (const q of [o, o2]) if (e.from != null) { q.frequency.setValueAtTime(hz(e.from), t); q.frequency.exponentialRampToValueAtTime(f, t + .07) } if (dd > .2) this.vib(o, t, dd, 18, 5.2) }
   }
   brass(t, ns, g, d, out) { const e = this.hold(t, .022, .17 * g * ns.length ** -.6, Math.max(.1, d * .85), .06, out), l = this.filt('lowpass', 1500, 1.6, e); this.sweep(l, t, 700, 3600, Math.max(.2, d), 1500); this.send(e, this.rev, .45); for (const n of ns) for (const c of [-7, 6]) { const o = this.osc('sawtooth', hz(n), t, d + .15, l, c); o.detune.setValueAtTime(c - 45, t); o.detune.linearRampToValueAtTime(c, t + .045) } }
   // ── 脳波・自然・心臓

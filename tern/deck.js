@@ -38,7 +38,7 @@ export const SLOTS = CTL.flatMap(c => c.t == 'pad' ? MODES.map((_, m) => `${c.id
 const CODE = {}; for (const s of SLOTS) { const [id, m] = s.split('@'), c = byId[id]; CODE[s] = m === undefined ? c.k : `n${id[3] == 'L' ? 4 : 5}.${BASE[m] + +id[4] - 1}` }
 
 // 働き：[呼び名, 種類, 持ち主, ひとこと, 押している間だけ?]
-export const OWNER = { YOU: '#F4EAD8', AI: '#6C86FF', MIND: '#FF4B2B', NATURE: '#9BD13C', VAULT: '#F0C75E', STAGE: '#C9CED6' };
+export const OWNER = { YOU: '#F4EAD8', AI: '#6C86FF', MIND: '#FF4B2B', NATURE: '#9BD13C', VAULT: '#F0C75E', STAGE: '#C9CED6', 'DECK 2': '#D9B8FF' };
 export const FN = {
   scratch: ['SCRATCH', 'rel', 'YOU', 'Drag the voice under the beat.'],
   camera: ['ORBIT', 'rel', 'STAGE', 'Swing the camera around the world.'],
@@ -76,9 +76,18 @@ export const FN = {
   melody: ['MELODIC', 'push', 'YOU', 'Longer tunes that ask and answer.'],
   spell: ['CAST', 'push', 'VAULT', 'Encrypt a line from here and sing it.'],
   peak: ['PEAK', 'push', 'MIND', 'Go straight to the heartbeat.'],
-  genre: ['NEXT GENRE', 'push', 'STAGE', 'Hip hop, jazz, paranoia, ska, reggae, lo-fi.'], world: ['NEXT WORLD', 'push', 'STAGE', 'Change the landscape.'], look: ['NEXT LOOK', 'push', 'STAGE', 'Change how the picture is printed.'],
+  genre: ['NEXT GENRE', 'push', 'STAGE', 'Hip hop, jazz, paranoia, ska, reggae, lo-fi, origin, acid, funk.'], world: ['NEXT WORLD', 'push', 'STAGE', 'Change the landscape.'], look: ['NEXT LOOK', 'push', 'STAGE', 'Change how the picture is printed.'],
   mirror: ['MIRROR', 'push', 'STAGE', 'Hold to fold the picture.', 1], blocks: ['BLOCKS', 'push', 'STAGE', 'Hold to break it into tiles.', 1], invert: ['NEGATIVE', 'push', 'STAGE', 'Hold to flip light and dark.', 1], zoom: ['DIVE', 'push', 'STAGE', 'Hold to fall into it.', 1],
   rec: ['RECORD', 'push', 'STAGE', 'Start or stop the film.'],
+  // 2台目のデッキ（別のタブの曲）が載っているときの働き
+  mix: ['MIX', 'abs', 'DECK 2', 'TERN on the left, the second song on the right. The bass changes hands in the middle.'],
+  filter2: ['SCREAM 2', 'abs', 'DECK 2', 'The same sweep, on the second song only.'],
+  scratch2: ['SCRATCH 2', 'rel', 'DECK 2', 'Grab the second song itself. Let go and it is back on time.'],
+  play2: ['IN / OUT 2', 'push', 'DECK 2', 'Echo the second song out, or bring it back.'],
+  sync2: ['SYNC 2', 'push', 'DECK 2', 'TERN follows the second song, beat for beat.'],
+  tap2: ['TAP THE ONE', 'push', 'DECK 2', 'Press on beat one if the two drift apart. Four presses set the tempo.'],
+  bar2: ['LOOP 1 BAR', 'push', 'DECK 2', 'Hold to repeat a bar of the second song.', 1], half2: ['LOOP 2 BEATS', 'push', 'DECK 2', 'Hold to repeat two beats.', 1], beat2: ['LOOP 1 BEAT', 'push', 'DECK 2', 'Hold to repeat one beat.', 1], tick2: ['LOOP 1/4', 'push', 'DECK 2', 'Hold for a roll.', 1],
+  brake2: ['BRAKE 2', 'push', 'DECK 2', 'Stop the second song like a power cut.', 1],
 };
 const P = (side, m, ids) => Object.fromEntries(ids.split(' ').map((f, i) => [`pad${side}${i + 1}@${m}`, f]));
 export const DEFAULT = {
@@ -87,23 +96,26 @@ export const DEFAULT = {
   ...P('L', 0, 'drums bass keys lead'), ...P('L', 1, 'st4 st8 st16 st32'), ...P('L', 2, 'brake rewind trans echoout'), ...P('L', 3, 'zun don airhorn siren'),
   ...P('R', 0, 'horns strings perc voice'), ...P('R', 1, 'ahh fresh awyeah ohyeah'), ...P('R', 2, 'mirror blocks invert zoom'), ...P('R', 3, 'water thunder lick say'),
 };
+// 2台目が載っているあいだだけ、上に重なる割り当て。ここに無い部品は、いつもの働きのまま
+export const DECK2 = { cross: 'mix', levelR: 'filter2', jogR: 'scratch2', pitchR: 'hands', syncR: 'sync2', cueR: 'tap2', playR: 'play2', ...P('R', 1, 'bar2 half2 beat2 tick2') };
 
 const KEY = 'brain-dj-deck';
 export class Deck {
   // onsig({slot,id,mode,kind,v,d,on,key})：働きが決まっている信号　onraw({key})：どの部品か分からない信号
   constructor({ onsig = () => {}, onraw = () => {}, onport = () => {}, onchange = () => {} } = {}) {
-    Object.assign(this, { onsig, onraw, onport, onchange, port: '', mode: [0, 0], down: {}, out: null, teach: null }); this.load();
+    Object.assign(this, { onsig, onraw, onport, onchange, port: '', mode: [0, 0], down: {}, out: null, teach: null, two: false }); this.load();
     try { addEventListener('storage', e => { if (e.key == KEY) { this.load(); this.onchange() } }) } catch { }
   }
-  load() { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) || {} } catch { } this.code = { ...CODE, ...s.code }; this.fn = { ...DEFAULT }; for (const k in s.fn || {}) if (k in DEFAULT && (s.fn[k] == '' || FN[s.fn[k]])) this.fn[k] = s.fn[k]; this.seen = s.seen || {}; this.flip = s.flip || {}; this.index() }
+  load() { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) || {} } catch { } this.code = { ...CODE, ...s.code }; this.fn = { ...DEFAULT }; for (const k in s.fn || {}) if (k in DEFAULT && (s.fn[k] == '' || FN[s.fn[k]])) this.fn[k] = s.fn[k]; this.fn2 = { ...DECK2 }; for (const k in s.fn2 || {}) if (k in DEFAULT && (s.fn2[k] == '' || FN[s.fn2[k]])) this.fn2[k] = s.fn2[k]; this.seen = s.seen || {}; this.flip = s.flip || {}; this.index() }
   index() { this.by = {}; for (const s of SLOTS) this.by[this.code[s]] = s; for (const c of CTL) if (c.touch) this.by[c.touch] = c.id + '!' }
   save() {
-    const diff = (a, b) => Object.fromEntries(Object.entries(a).filter(([k, v]) => b[k] !== v)), s = { code: diff(this.code, CODE), fn: diff(this.fn, DEFAULT), seen: this.seen, flip: this.flip };
+    const diff = (a, b) => Object.fromEntries(Object.entries(a).filter(([k, v]) => b[k] !== v)), s = { code: diff(this.code, CODE), fn: diff(this.fn, DEFAULT), fn2: diff(this.fn2, DECK2), seen: this.seen, flip: this.flip };
     try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { } this.index(); this.onchange();
     if (location.port) fetch('deck.json', { method: 'POST', body: JSON.stringify(s) }).catch(() => {});   // 手元の控え（Mac の中だけ）
   }
-  assign(slot, f) { this.fn[slot] = f; this.save() }
-  reset() { this.fn = { ...DEFAULT }; this.code = { ...CODE }; this.flip = {}; this.save() }
+  at(slot) { return this.two && slot in this.fn2 ? this.fn2[slot] : this.fn[slot] }
+  assign(slot, f) { (this.two ? this.fn2 : this.fn)[slot] = f; this.save() }
+  reset() { this.fn = { ...DEFAULT }; this.fn2 = { ...DECK2 }; this.code = { ...CODE }; this.flip = {}; this.save() }
   learn(slot, key) { const old = this.by[key], was = this.code[slot]; if (old && old != slot && !old.endsWith('!')) this.code[old] = was; this.code[slot] = key; this.save() }
 
   async open() {

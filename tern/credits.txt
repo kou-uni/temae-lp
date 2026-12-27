@@ -48,9 +48,11 @@ OLD TUNES   notes only, played by the instruments on this page. No recordings ar
   Mozart: Eine kleine Nachtmusik.  Rossini: William Tell.  R. Strauss: Also sprach Zarathustra.
   Traditional: Sakura, The Streets of Cairo.
 
+TERN LIVE
+  The live page plays with hls.js 1.7.5 (Apache License 2.0). The license text sits beside it.
+
 TYPE
   D-DIN, D-DIN Condensed, Departure Mono (SIL Open Font License, in fonts/)
-  DotGothic16 (SIL Open Font License), only where the notes speak
 
 PHOTOGRAPHS
   Made with Grok for this work.
