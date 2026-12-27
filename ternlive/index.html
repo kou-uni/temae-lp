@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TERN LIVE</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="description" content="A DJ, an AI, a simulated brain and the wind. When the record spins, it plays here."><meta property="og:title" content="TERN LIVE"><meta property="og:description" content="A DJ, an AI, a simulated brain and the wind. When the record spins, it plays here."><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="tern-src" content="https://mac-studio.taila649e1.ts.net:10000/"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>TERN LIVE</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="description" content="A DJ, an AI, a simulated brain and the wind. When the record spins, it plays here."><meta property="og:title" content="TERN LIVE"><meta property="og:description" content="A DJ, an AI, a simulated brain and the wind. When the record spins, it plays here."><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="tern-src" content="https://mac-studio.taila649e1.ts.net:10000/"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 @font-face{font-family:DIN;src:url(fonts/D-DIN.woff2)}@font-face{font-family:DIN;font-weight:700;src:url(fonts/D-DIN-Bold.woff2)}
 *{box-sizing:border-box;min-width:0;margin:0}html{color-scheme:dark;background:#050607;height:100%}
@@ -10,7 +10,7 @@ button,a.btn{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highligh
 #shade{background:linear-gradient(90deg,#000b,#0000 62%),linear-gradient(#000a,#0000 22%,#0000 55%,#000d);transition:opacity .6s}
 .on #photo{opacity:0}.on #glow,.on #film{opacity:1}
 header{position:fixed;z-index:3;inset:0 0 auto;display:flex;align-items:center;gap:clamp(16px,2.6vw,36px);padding:max(16px,env(safe-area-inset-top)) var(--pad) 16px;font-size:14px;letter-spacing:.06em;white-space:nowrap;transition:opacity .35s}
-header b{font-size:19px;letter-spacing:.16em;display:flex;align-items:center;gap:.6em}header img{width:36px;height:36px;margin:-8px 0}
+header b{font-size:19px;letter-spacing:.16em;display:flex;align-items:center;gap:.6em}header img{width:40px;height:40px;margin:-10px 0}header .wd{width:auto;height:17px;margin:0}
 header a,header button{color:#fff;text-decoration:none;padding:8px 0;border-bottom:1px solid #0000}@media(hover:hover){header a:hover,header button:hover{border-color:#fff}}
 #lamp{display:flex;align-items:center;gap:10px}#lamp i{width:9px;height:9px;border-radius:9px;background:#5b616a}.on #lamp i{background:#FF4B2B;box-shadow:0 0 14px #FF4B2B}#many{margin-left:auto}
 #cover{position:fixed;z-index:2;inset:0;display:flex;flex-direction:column;justify-content:end;padding:0 var(--pad) max(clamp(28px,5vh,56px),env(safe-area-inset-bottom));transition:opacity .6s,visibility .6s}
@@ -25,7 +25,7 @@ h1{font:700 clamp(72px,min(14vw,27vh),250px)/.86 DIN,"DIN Alternate",sans-serif;
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
 </style></head><body class="wait">
 <div id="photo"></div><canvas id="glow" width="32" height="18" aria-hidden="true"></canvas><video id="film" playsinline webkit-playsinline muted aria-label="Live picture and sound"></video><div id="shade"></div>
-<header><b><img src="logo.svg" alt="">TERN LIVE</b><span id="lamp"><i></i><span>OFF AIR</span></span><span id="many"></span><button id="full" hidden>FULL SCREEN</button><a id="own" href="https://temae.art/tern/">PLAY TERN</a></header>
+<header><b><img src="logo-mark.png" alt=""><img class="wd" src="logo-word.png" alt="TERN">LIVE</b><span id="lamp"><i></i><span>OFF AIR</span></span><span id="many"></span><button id="full" hidden>FULL SCREEN</button><a id="own" href="https://temae.art/tern/">PLAY TERN</a></header>
 <section id="cover"><h1 id="big">OFF<br>AIR</h1><p id="say"></p><button class="btn" id="go" hidden>LISTEN</button><a class="btn" id="try" href="https://temae.art/tern/">PLAY TERN YOURSELF</a><small id="fine" hidden>Contains flashing light.</small></section>
 <script type="module">
 // 観る人のページ。いつ開いてもよい：配信していなければ待ち、始まったら自分で映り、終わったら待ちに戻る
