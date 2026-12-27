@@ -35,18 +35,26 @@ MORE VOICES AND SOUNDS   from Freesound, all released under CC0. Thank you.
   249806 spookymodem            CAVE
   841834 Robo9418               SPLASH
   693877 BeroundSound           THUNDER
-  691544 ania635                RAIN
   524269 dragonphotographic     WAVES
-  368299 radioactive_blueberry  RIVER
   613143 vialgames              BIRD
   802075 modusmogulus           BOOM
   753653 hydroxian              SPIN
 
-OLD TUNES   notes only, played by the instruments on this page. No recordings are used.
-  Beethoven: Symphony No. 5, Fur Elise.  Grieg: In the Hall of the Mountain King.
-  Attributed to Bach: Toccata in D minor.  Tchaikovsky: Swan Lake.  Pachelbel: Canon in D.
-  Mozart: Eine kleine Nachtmusik.  Rossini: William Tell.  R. Strauss: Also sprach Zarathustra.
-  Traditional: Sakura, The Streets of Cairo.
+RAIN   real recordings from Freesound, all released under CC0. Thank you.
+  333509 mmorgaine              SOFT RAIN ON A ROOF
+  416961 Yin_Yang_Jake007       LIGHT RAINFALL
+  260638 felix.blume            DROPS UNDER THE ROOF OF AN OLD HOUSE
+  736845 bruno.auzet            DROPS ON CLOTH, CLOSE UP
+  139748 hybu                   SINGLE DROPS
+
+LO-FI DRUMS AND KEYS   real recordings from Freesound, all released under CC0. Thank you.
+  566901, 566900, 566897, 566898, 566892 lennartgreen
+                                SNARE RIMSHOT, SOFT SNARE, KICK, HI-HATS
+  82280 KEVOY                   RIM
+  132418 Sajmund                DRY RIM
+  465914, 465913 tarane468      HOHNER PIANET T
+  448592, 448548, 448599, 448551, 448611 TEDAgame
+                                A PIANO MORE THAN 60 YEARS OLD
 
 TERN LIVE
   The live page plays with hls.js 1.7.5 (Apache License 2.0). The license text sits beside it.

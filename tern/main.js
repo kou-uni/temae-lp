@@ -113,21 +113,36 @@ function accident(t) {
     () => { later(t + S.st * 12, () => S.holdOn('st16')); later(t + S.st * 15.8, () => S.holdOff('st16')); later(t + S.st * 12, () => mark('ACCIDENT: SKIP', C.stage)) }, () => { S.half = S.bar; later(t, () => mark('ACCIDENT: HALF', C.stage)) }]); if (part == 'drums') S.kit(g); f();
 }
 
+// 事故のレバーは、上げた瞬間にも起こす。いまの音が刻まれて絵が裂け、次の小節で本当に何かが入れ替わる。いちばん下まで下げると元に戻す
+const jolt = { v: .35, t: 0 };
+function wild(v) {
+  if (v < jolt.v) jolt.v = v; if (v < .03 && borrowed) { borrowed = 0; S.atBar(() => { if (hot()) return; S.comp.src = {}; S.comp.write(); S.kit(S.g) }); return 'BACK TO PLAN' }
+  if (v - jolt.v < .1 || now() - jolt.t < 700 || !S.running) return ''; jolt.v = v; jolt.t = now();
+  if (!Object.values(S.held).some(Boolean)) { const id = v > .75 ? 'st32' : v > .45 ? 'st16' : 'st8'; S.holdOn(id); setTimeout(() => S.holdOff(id), S.st * 1e3 * (1.5 + 2.5 * v)) }
+  V.f.tear = Math.max(V.f.tear || 0, .3 + .5 * v); S.atBar(t => songOn?.say || accident(t)); return `ACCIDENT ${PCT(v)}`;
+}
+// AI 側へ倒したのに AI の楽器が1つも鳴っていないときは、その場で1つ入る
+let ledBy = .5, ledSay = ['', 0];
+function lead(v) {
+  const over = v >= .6 && ledBy < .6; ledBy = v; if (!over || A.hold || !S.running || Object.values(S.ai).some(Boolean)) return v >= .6 && now() - ledSay[1] < 1800 ? ledSay[0] : '';
+  const x = pick((LIKE[S.g].match(/\+\w+/g) || ['+strings']).map(x => x.slice(1))); S.ai[x] = true; mark(`AI STEPS IN: ${x.toUpperCase()}`, C.ai); ledSay = [`${x.toUpperCase()} IN`, now()]; return ledSay[0];
+}
+
 // ── 声：小節の変わり目で、出すか・誰の声か・どう鳴らすかを決める。直前に出たものは避ける
-let saidN = [], saidA = [], sayAt = 0, lickAt = 0; const fresh = (l, seen) => { const r = l.filter(x => !seen.includes(x)); return r[(brain.dice() * 997 + Math.random() * r.length | 0) % r.length] };
+let saidN = [], saidA = [], sayAt = 0; const fresh = (l, seen) => { const r = l.filter(x => !seen.includes(x)); return r[(brain.dice() * 997 + Math.random() * r.length | 0) % r.length] };
 function voice(t, name) { const r = S.speak(name || fresh(brain.dice() < .7 ? SHORT : ALLV, saidN), fresh(ARTS, saidA), t); if (!r) return null; saidN = [...saidN, r[0]].slice(-5); saidA = [...saidA, r[1]].slice(-4); sayAt = S.bar; return r.join(' / ') }
 function chatter(k, bar, t) {
   if (bar < 2 || jog.on || A.hold || songOn || S.v.hands < .06 || S.solo >= bar) return; const q = { space: .4, peel: .55, cuts: 1.25 }[A.way] || 1;
-  if (k == 4 && bar - lickAt > 24 && Math.random() < .25 * q) return lick(t, 'AI '); if (bar - sayAt < 2 || Math.random() > (.16 + .3 * (S.v.accident ?? .35) + (k == 7 ? .22 : k == 3 ? .08 : 0)) * q) return;
+  if (bar - sayAt < 2 || Math.random() > (.16 + .3 * (S.v.accident ?? .35) + (k == 7 ? .22 : k == 3 ? .08 : 0)) * q) return;
   const at = t + pick([0, 0, 8, 12]) * S.st, r = voice(at); if (r) later(at, () => mark('VOICE: ' + r, C.mind));
 }
-function lick(t, who = '') { const T = S.lick(t); if (!T) return ''; lickAt = S.bar; later(t ?? 0, () => { mark(`${who}OLD TUNE: ${T.n}`, who ? C.ai : C.bone); V.shout(T.n, C.bone, 1) }); return T.n }
+function hook() { if (!S.hook()) return ''; mark('HOOK: 4 BARS', C.bone); V.shout('HOOK', C.bone, 1); return 'HOOK: 4 BARS' }
 
 // ── 小節と16分の時計
 S.onBar = (bar, t) => {
   const k = bar % 8; if (k == 6 && bar - A.wayAt >= 30 && !A.kept) newWay(); if (A.rows && A.pick < 0 && (k == 0 || A.now)) choose(bar, t); for (const e of A.ev) if (A.at + e.b == bar) exec(e, bar, t);
   const loud = songOn?.say; aired += 16 * S.st; if (loud) stage(bar, t); else if (k == 3 && due()) spell(t);
-  if (k == 6 && !A.hold && S.v.hands > .06) ask(); if (bar && !loud && Math.random() < (S.v.accident ?? .35) ** 1.5 * .5) accident(t); chatter(k, bar, t);
+  if (k == 6 && !A.hold && S.v.hands > .06) ask(); if (bar && !loud && Math.random() < (S.v.accident ?? .35) ** 1.5 * .8) accident(t); chatter(k, bar, t);
   if (k == 0 && bar) later(t, () => { const w = V.other(brain.dice()); if (!songOn) V.to(w, bar % 24 == 0 ? Math.random() * 3 | 0 : V.shape) }); if (borrowed && bar >= borrowed && !hot()) { borrowed = 0; S.comp.src = {}; S.comp.write() }
 };
 S.onStep = (step, t) => { const k = step % 16, d = S.bar - A.at; if (songOn?.say && k == 8) { const b = S.bar - songOn.b0; if (songOn.kind == 'questions' && b == 3 || songOn.kind == 'decisions' && b == 1) S.mute = S.bar } for (const e of A.ev) { if (e.k == 'drop' && e.b == d + 1 && k == 8) S.mute = S.bar; if (e.k == 'brake' && (e.b == d + 1 && k == 12)) later(t, () => S.holdOn('brake')); if (e.k == 'echo') { if (e.b == d && k == 12) later(t, () => S.holdOn('echoout')); if (e.b == d - 1 && k == 4) later(t, () => S.holdOff('echoout')) } } };
@@ -136,10 +151,11 @@ function genre(g, t = S.c.currentTime) { S.go(g); want = g; A.since = S.bar; new
 const wantGenre = g => { if (S.running) { const my = ++wantN; S.kit(g); S.atBar(t => my == wantN && genre(g, t)) } else { S.go(g); V.ink(g) } want = g; paint() }; let want = 'hiphop', wantN = 0;
 // まんなかのつまみ：回すとジャンル。LOAD 2 を押しながら回すと見た目、LOAD 1 を押しながら回すと Vault の旅
 let lookN = 0, tuneTo = null, tuneT = 0, tuneQ = 0; const grip = {}; const setLook = i => { lookN = (i + LOOKS.length) % LOOKS.length; fx.look = 0; tell('LOOK: ' + LOOKS[lookN]); mark('LOOK: ' + LOOKS[lookN], C.stage); paint() };
-function tune(d) { tuneQ += d; if (Math.abs(tuneQ) < 1) return; const s = Math.sign(tuneQ); tuneQ = 0; for (const k in grip) grip[k] = 1; if ('look' in grip) return setLook(lookN + s); if ('melody' in grip) return travel(s);
+function tune(d) { tuneQ += d; if (Math.abs(tuneQ) < 1) return; const s = Math.sign(tuneQ); tuneQ = 0; for (const k of ['look', 'melody']) if (k in grip) grip[k] = 1; if ('look' in grip) return setLook(lookN + s); if ('melody' in grip) return travel(s);
   tuneTo = ORDER[(ORDER.indexOf(tuneTo ?? want) + s + ORDER.length) % ORDER.length]; const n = GENRES[tuneTo].name.toUpperCase(); tell('NEXT: ' + n); if (live) V.shout(n, C.stage, 1); markGenre(tuneTo); clearTimeout(tuneT); tuneT = setTimeout(() => { const g = tuneTo; tuneTo = null; if (g != want) wantGenre(g); else paint() }, 260) }
-// LOAD の2つは「押しながら回す」のためにも使うので、回さずに離したときだけ自分の働きをする
-function clutch(f, on) { if (on) { grip[f] = 0; glow(f); return } const used = grip[f]; delete grip[f]; if (used === 0) act(f) }
+// LOAD の2つと、2台目が載っているときの右の CUE は「押しながら回す」のためにも使うので、回さずに離したときだけ自分の働きをする（時刻は押した瞬間のもの）
+const CLUTCH = new Set(['look', 'melody', 'tap2']);
+function clutch(f, on) { if (on) { grip[f] = 0; grip['@' + f] = S.c?.currentTime; glow(f); return } const used = grip[f], t = grip['@' + f]; delete grip[f]; delete grip['@' + f]; if (used === 0) act(f, true, t) }
 
 // ── Vault：ふだんは黙っていて、ときどき一言だけ舞台を取る。前の一言からリンクと想起をたどった先の言葉なので、1回の演奏が考えの鎖になる
 // 出る間隔は VAULT のつまみ（まんなかで約100秒）。脳波が静かなほど浮かびやすく、倍の時間が過ぎたら必ず出る
@@ -174,12 +190,12 @@ $('plain').onclick = () => $('plain').hidden = true;
 // ── 働き（deck.js の表にあるもの全部）
 const fx = { mir: 0, blk: 0, inv: 0, push: 0, look: 0, lookN: 0 }, heldV = {}, WAX = ['AHH', 'FRESH', 'AW YEAH', 'OH YEAH', 'TO THE MOON', 'ONE SMALL STEP', 'HOUSTON', 'LIFT OFF', 'YEAH', 'HEY', 'YO', "LET'S GO", 'TURN IT UP', 'DROP THE BASS', 'WELCOME TO RAVE', 'CHOIR', 'LOOO']; let beatWax = false, spinT = null;
 const HOLD = new Set(Object.keys(FN).filter(k => FN[k][4])), TOG = new Set(['drums', 'bass', 'keys', 'lead', 'horns', 'strings', 'perc', 'voice', 'hold', 'melody', 'play2', 'sync2']), isOn = f => f == 'play2' ? two?.in : f == 'sync2' ? two?.sync : f == 'hold' ? A.hold : f == 'melody' ? S.comp.melodic : f in S.you ? S.you[f] : S.ai[f];
-function act(f, on = true) {
-  if (!FN[f]) return; if (FN[f][2] == 'DECK 2') { const t = two?.act(f, on ? 1 : 0); if (t) tell(t); if (on && two?.on) touch('pads'); return } if (!live && on) { if (f == 'play') return begin(); if (!S.c) return } if (HOLD.has(f)) { if (['mirror', 'blocks', 'invert', 'zoom'].includes(f)) heldV[f] = on; else on ? S.holdOn(f) : S.holdOff(f); if (on) { touch('pads'); tell(FN[f][0]); if (/^st|brake/.test(f)) spinT = { f, t: now(), T: clock, len: f == 'brake' ? 0 : 16 / +f.slice(2) * S.st }; } else if (spinT?.f == f) spinT = null; glow(f); return }
+function act(f, on = true, at) {
+  if (!FN[f]) return; if (FN[f][2] == 'DECK 2') { const t = two?.act(f, on ? 1 : 0, at); if (t) tell(t); if (on && two?.on) touch('pads'); return } if (!live && on) { if (f == 'play') return begin(); if (!S.c) return } if (HOLD.has(f)) { if (['mirror', 'blocks', 'invert', 'zoom'].includes(f)) heldV[f] = on; else on ? S.holdOn(f) : S.holdOff(f); if (on) { touch('pads'); tell(FN[f][0]); if (/^st|brake/.test(f)) spinT = { f, t: now(), T: clock, len: f == 'brake' ? 0 : 16 / +f.slice(2) * S.st }; } else if (spinT?.f == f) spinT = null; glow(f); return }
   if (!on) return; if (f != 'play') touch('pads'); glow(f); let said = FN[f][0];
   if (f in S.you) { S.you[f] = !S.you[f]; said += S.you[f] ? ' IN' : ' OUT' } else if (f in S.ai) { S.ai[f] = !S.ai[f]; said += S.ai[f] ? ' IN' : ' OUT' }
-  else if (VOICES[f]) { beatWax = false; S.shot(f); wax() } else if (f == 'say') { const r = voice(); if (!r) return; said = r; mark('VOICE: ' + r, C.bone) } else if (f == 'lick') { const n = lick(); if (!n) return; said = 'OLD TUNE: ' + n } else if (f == 'look') { setLook(lookN + 1); said = 'LOOK: ' + LOOKS[lookN] }
-  else if (f == 'melody') { S.comp.melodic = !S.comp.melodic; S.comp.newTune(); if (S.running) S.atBar(() => S.comp.write()); said = S.comp.melodic ? 'MELODIC: SINGING' : 'MELODIC: OFF'; mark(said, C.bone) }
+  else if (VOICES[f]) { beatWax = false; S.shot(f); wax() } else if (f == 'say') { const r = voice(); if (!r) return; said = r; mark('VOICE: ' + r, C.bone) } else if (f == 'lick') { said = hook(); if (!said) return } else if (f == 'look') { setLook(lookN + 1); said = 'LOOK: ' + LOOKS[lookN] }
+  else if (f == 'melody') { S.comp.melodic = !S.comp.melodic; S.comp.P.tune = S.comp.newTune(); if (S.running) S.atBar(() => S.comp.write()); said = S.comp.melodic ? 'MELODIC: SINGING' : 'MELODIC: OFF'; mark(said, C.bone) }
   else if (['airhorn', 'sub808', 'orch', 'laser', 'zun', 'don', 'water', 'thunder'].includes(f)) { S.shot(f); if (f != 'airhorn') fx.push = Math.max(fx.push, .7) }
   else if (f == 'play') { S.running ? stop() : go(); said = S.running ? 'PLAY' : 'PAUSE' } else if (f == 'rebeat') { S.atBar(() => { S.comp.src = {}; S.comp.write() }); }
   else if (f == 'wax') { const l = [...WAX, 'THE BEAT', ...(S.own ? ['OWN'] : [])], i = l.indexOf(beatWax ? 'THE BEAT' : S.wax), n = l[(i + 1) % l.length]; beatWax = n == 'THE BEAT'; if (!beatWax) S.pickWax(n); wax(); said = 'RECORD: ' + (n == 'OWN' ? 'YOURS' : n) }
@@ -189,16 +205,18 @@ function act(f, on = true) {
   tell(said); paint();
 }
 const PCT = v => Math.round(v * 100);
-function knob(f, v) { if (f == 'mix' || f == 'filter2') { two?.set(f == 'mix' ? 'mix2' : f, v); face(f, v); touch('filter'); return tell(f == 'mix' ? (Math.abs(v - .5) < .03 ? 'BOTH' : v < .5 ? `TERN ${PCT(1 - v)}` : `DECK 2 ${PCT(v)}`) : `SCREAM 2 ${v < .465 ? 'DARK' : v > .535 ? 'THIN' : 'OPEN'}`) } if (f == 'tempo' && two?.lead()) { S.set(f, v); face(f, v); return tell('SYNCED TO DECK 2') } if (f == 'mind') { brain.mode = v; tell('MIND ' + PCT(v)); return paint() } if (f != 'volume' && f != 'nature') touch('filter'); S.set(f, v); face(f, v); tell(f == 'hands' ? (v < .5 ? `YOU ${PCT(1 - v)}` : `AI ${PCT(v)}`) : f == 'tempo' ? `TEMPO ${Math.round(GENRES[S.g].bpm * S.pitch)}` : `${FN[f][0]} ${f == 'filter' ? (v < .465 ? 'DARK' : v > .535 ? 'THIN' : 'OPEN') : PCT(v)}`); if (f == 'melt') tell(v < .465 ? 'MELT ' + PCT(1 - v * 2) : v > .535 ? 'BREAK ' + PCT(v * 2 - 1) : 'MELT / BREAK: CLEAN') }
-function rel(f, d) { if (f == 'scratch') return jogTick(d); if (f == 'scratch2') return jog2(d); if (f == 'camera') V.f.cam += clamp(d * .22, -2, 2); if (f == 'warp') V.f.warp += clamp(d * .1, -1, 1); if (f == 'travel') travel(d); if (f == 'tune') tune(d); if (f == 'looks') setLook(lookN + Math.sign(d)) }
+function knob(f, v) { if (f == 'mix' || f == 'filter2') { two?.set(f == 'mix' ? 'mix2' : f, v); face(f, v); touch('filter'); return tell(f == 'mix' ? (Math.abs(v - .5) < .03 ? 'BOTH' : v < .5 ? `TERN ${PCT(1 - v)}` : `DECK 2 ${PCT(v)}`) : `SCREAM 2 ${v < .465 ? 'DARK' : v > .535 ? 'THIN' : 'OPEN'}`) } if (f == 'tempo' && two?.lead()) { S.set(f, v); face(f, v); return tell('SYNCED TO DECK 2') } if (f == 'mind') { brain.mode = v; tell('MIND ' + PCT(v)); return paint() } if (f != 'volume' && f != 'nature') touch('filter'); S.set(f, v); face(f, v); const did = f == 'hands' ? lead(v) : f == 'accident' ? wild(v) : ''; if (f == 'hands' && did) paint(); tell(f == 'accident' && did ? did : f == 'hands' ? (v < .5 ? `YOU ${PCT(1 - v)}` : `AI ${PCT(v)}`) + (did && ' / ' + did) : f == 'tempo' ? `TEMPO ${Math.round(GENRES[S.g].bpm * S.pitch)}` : `${FN[f][0]} ${f == 'filter' ? (v < .465 ? 'DARK' : v > .535 ? 'THIN' : 'OPEN') : PCT(v)}`); if (f == 'melt') tell(v < .465 ? 'MELT ' + PCT(1 - v * 2) : v > .535 ? 'BREAK ' + PCT(v * 2 - 1) : 'MELT / BREAK: CLEAN') }
+function rel(f, d) { if (f == 'scratch') return jogTick(d); if (f == 'scratch2') { if (!turning()) return jog2(d); f = 'camera'; tell('TURNING THE WORLD') } if (f == 'camera') V.f.cam += clamp(d * .22, -2, 2); if (f == 'warp') V.f.warp += clamp(d * .1, -1, 1); if (f == 'travel') travel(d); if (f == 'tune') tune(d); if (f == 'looks') setLook(lookN + Math.sign(d)) }
 
 // ── 2台目：別のタブの曲を、その場で混ぜる（two.js。手元の裏方がいる Mac 版だけ）
-let two = null; const j2 = { q: [], held: false, t: 0 };
+let two = null; const j2 = { q: [], held: false, t: 0, turn: -1e9 };
 function grab2(r, held) { if (!two?.on) return; if (held) j2.held = true; two.tape({ hand: 1, rate: clamp(r, -6, 6), src: 'mix' }); hand.k = 'scratch'; hand.t = now(); busy = Math.min(1.2, busy + Math.abs(r) * .012); V.f.tear = Math.max(V.f.tear || 0, Math.min(.6, Math.abs(r) * .12)); clearTimeout(j2.t); j2.t = setTimeout(() => j2.held ? two.tape({ hand: 1, rate: 0, src: 'mix' }) : drop2(), j2.held ? 60 : 140) }
+// 右の CUE を押しながら右の皿を回すと、2台目には触らず背景が回る。CUE を先に離しても、回し終わるまでは背景のまま
+function turning() { const g = 'tap2' in grip; if (!g && now() - j2.turn > 250) return false; if (g) { if (!grip.tap2) { grip.tap2 = 1; drop2() } } j2.turn = now(); return true }
 function drop2() { j2.held = false; j2.q = []; clearTimeout(j2.t); two?.tape({ hand: 0, src: 'mix' }) }
 function jog2(d) { if (!d || Math.abs(d) > 40) return; const n = now(); j2.q.push([n, d]); j2.q = j2.q.filter(x => n - x[0] < 60); grab2(j2.q.reduce((a, x) => a + x[1], 0) / .06 / TICKS) }
 function twoUI() {
-  const o = two.on; if (o != deck.two) { deck.two = o; lit = {}; const x = document.body.classList.contains('deck') ? S.v.hands : .5; if (o) { two.set('mix2', x); two.set('filter2', .5) } face('mix', two.mix); face('filter2', two.filter); $('load').hidden = true } $('two').hidden = !o; if (!o) return paint();
+  const o = two.on; if (o != deck.two) { deck.two = o; delete grip.tap2; lit = {}; const x = document.body.classList.contains('deck') ? S.v.hands : .5; if (o) { two.set('mix2', x); two.set('filter2', .5) } face('mix', two.mix); face('filter2', two.filter); $('load').hidden = true } $('two').hidden = !o; if (!o) return paint();
   const B = two.beat, w = two.st != 'on'; $('t-n').textContent = two.st == 'listen' ? 'FINDING THE BEAT' : w ? 'WAITING FOR SOUND' : `${Math.round(B.bpm)} BPM${two.key ? '  ' + two.key.name : ''}`; $('t-s').textContent = two.st == 'listen' ? 'About six seconds' : w ? 'Press play in that tab' : 'Heard only in this room. Not in films or streams.';
   $('t-sync').setAttribute('aria-pressed', two.sync); $('t-in').setAttribute('aria-pressed', two.in); $('t-in').firstChild.textContent = two.in ? 'IN ' : 'OUT '; paint()
 }
@@ -217,7 +235,7 @@ const wax = () => $('waxn').textContent = beatWax ? 'THE BEAT' : S.wax == 'OWN' 
 
 // ── DJ 台
 const deck = new Deck({
-  onsig(s) { const f = deck.at(s.slot); if (s.touch) { if (f == 'scratch2') return s.on ? grab2(0, true) : drop2(); if (f != 'scratch') return; if (s.on) { jog.held = true; jog.touchT = now(); setJog(0) } else if (jog.held) letGo(); return } if (!f) return; if (s.kind == 'rel') rel(f, s.d); else if (s.kind == 'abs') knob(f, s.v); else if (f == 'look' || f == 'melody') clutch(f, s.on); else act(f, s.on) },
+  onsig(s) { const f = deck.at(s.slot); if (s.touch) { if (f == 'camera' || f == 'scratch2' && s.on && turning()) { if (s.on) V.f.cam = 0; return } if (f == 'scratch2') return s.on ? grab2(0, true) : drop2(); if (f != 'scratch') return; if (s.on) { jog.held = true; jog.touchT = now(); setJog(0) } else if (jog.held) letGo(); return } if (!f) return; if (s.kind == 'rel') rel(f, s.d); else if (s.kind == 'abs') knob(f, s.v); else if (CLUTCH.has(f)) clutch(f, s.on); else act(f, s.on) },
   onport(name, st) { const p = $('port'); p.classList.toggle('live', st == 'live'); p.lastElementChild.textContent = st == 'live' ? name.toUpperCase() : st == 'denied' ? 'MIDI IS BLOCKED' : 'NO DECK'; document.body.classList.toggle('deck', st == 'live'); $('w-you').textContent = st == 'live' ? name : phone.matches ? 'Your fingers' : 'Keys and mouse'; paint() },
   onchange() { lit = {}; paint() } }); let lit = {};
 function lights() { for (const s in deck.fn) { const f = deck.at(s); if (!TOG.has(f) && f != 'play') { if (lit[s]) { lit[s] = false; deck.led(s, false) } continue } const on = f == 'play' ? S.running : !!isOn(f); if (lit[s] !== on) { lit[s] = on; deck.led(s, on) } } }
@@ -320,4 +338,4 @@ const home = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // よその�
 if (home) deck.open(); else { $('port').lastElementChild.textContent = 'CONNECT A DECK'; $('port').onclick = () => deck.port || deck.open() }
 if (home) try { const h = await (await fetch('health')).json(); server = h.app == 'brain-dj' && h.v >= 2; if (server) { loadTwo(); const ai = async h => { $('w-ai').textContent = h.dj && h.laya ? 'DJ model and Laya' : h.dj ? 'DJ model' : 'Waking up'; if (!(h.dj && h.laya) && ai.n++ < 20) setTimeout(async () => { try { ai(await (await fetch('health')).json()) } catch { } }, 2000); else if (!h.dj) $('w-ai').textContent = 'House rules' }; ai.n = 0; ai(h); if (h.vault) { $('w-vb').hidden = false; $('w-vault').textContent = `${h.vault} notes, locked`; sky(await (await fetch('map')).json()) } const room = async () => { try { const r = await (await fetch('room')).json(); if (r.temp != null && r.age < 7200) { S.air = r; const t = `${r.temp.toFixed(1)}°C  ${Math.round(r.hum)}%`; $('w-room').textContent = t; document.querySelector('.fd[data-f=nature] span+span').textContent = t } } catch { } }; room(); setInterval(room, 60000) } } catch { }
 if (server) { $('golive').hidden = false; airLook() } if (!server) { try { table = await (await fetch('plans.json')).json(); $('w-ai').textContent = 'Plans by our DJ model' } catch { } $('rec').hidden = true; $('todeck').hidden = !home; $('lead').innerHTML = 'You, an AI, a simulated brain and the wind.<br>One record, never the same twice.'; $('fine').hidden = home } if (!stars) sky(fakeSky());
-window.__dj = { get two() { return two }, get since() { return [aired - spokeAt, gap()] }, wait(s) { aired += s }, clutch, tune, grip, voice, lick, setLook, get want() { return want }, get lookN() { return lookN }, S, V, A, brain, deck, act, knob, marks: () => marks, get heat() { return heat }, set heat(v) { heat = v }, get live() { return live }, get air() { return air }, airOn, airOff, get server() { return server }, spell, jog, ask, peak, get song() { return songOn }, get said() { return told[0] } };
+window.__dj = { get two() { return two }, get since() { return [aired - spokeAt, gap()] }, wait(s) { aired += s }, clutch, tune, grip, voice, hook, setLook, get want() { return want }, get lookN() { return lookN }, S, V, A, brain, deck, act, knob, marks: () => marks, get heat() { return heat }, set heat(v) { heat = v }, get live() { return live }, get air() { return air }, airOn, airOff, get server() { return server }, spell, jog, ask, peak, get song() { return songOn }, get said() { return told[0] } };
