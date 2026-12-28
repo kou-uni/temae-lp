@@ -23,6 +23,7 @@ h1{font:700 clamp(72px,min(14vw,27vh),250px)/.86 DIN,"DIN Alternate",sans-serif;
 @media(max-width:760px) and (orientation:portrait){.on:not(.play) #film{height:auto;aspect-ratio:16/9;top:88px;bottom:auto}}
 @media(max-height:460px){h1{font-size:24vh}#say{margin:10px 0 14px}.btn.btn{height:46px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+.frame .btn,.frame #full{display:none!important}
 </style></head><body class="wait">
 <div id="photo"></div><canvas id="glow" width="32" height="18" aria-hidden="true"></canvas><video id="film" playsinline webkit-playsinline muted aria-label="Live picture and sound"></video><div id="shade"></div>
 <header><b><img src="logo-mark.png" alt=""><img class="wd" src="logo-word.png" alt="TERN">LIVE</b><span id="lamp"><i></i><span>OFF AIR</span></span><span id="many"></span><button id="full" hidden>FULL SCREEN</button><a id="own" href="https://temae.art/tern/">PLAY TERN</a></header>
@@ -30,6 +31,7 @@ h1{font:700 clamp(72px,min(14vw,27vh),250px)/.86 DIN,"DIN Alternate",sans-serif;
 <script type="module">
 // 観る人のページ。いつ開いてもよい：配信していなければ待ち、始まったら自分で映り、終わったら待ちに戻る
 const $ = i => document.getElementById(i), B = document.body.classList, v = $('film'), SRC = new URL(document.querySelector('meta[name=tern-src]').content, location.href).href, me = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, '0')).join('');
+const FRAME = new URLSearchParams(location.search).has('frame'); if (FRAME) B.add('frame'); // 額縁（?frame）：LISTEN を押さずに音つきで映る。音の自動再生を許したブラウザだけで効く
 let src = null, hls = null, stuck = 0, last = -1, idle = 0; const glow = $('glow').getContext('2d');
 const apple = /apple/i.test(navigator.vendor) && !!v.canPlayType('application/vnd.apple.mpegurl'); // iPhone と Safari は自前で再生できる
 const script = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s) });
@@ -43,10 +45,10 @@ async function tune(u) {
 }
 function drop() { hls?.destroy(); hls = null; v.removeAttribute('src'); v.load(); src = null }
 function off() { if (src) drop(); stuck = 0; B.remove('on', 'play', 'hud', 'wait'); words(false); $('many').textContent = '' }
-v.onplaying = () => { if (!src) return; stuck = 0; B.remove('wait'); if (!B.contains('on')) { B.add('on'); words(true); if (!v.muted) listen() } }; v.onended = off;
+v.onplaying = () => { if (!src) return; stuck = 0; B.remove('wait'); if (!B.contains('on')) { B.add('on'); words(true); if (!v.muted || FRAME) listen() } }; v.onended = off;
 function listen() { v.muted = false; v.volume = 1; const e = v.seekable; if (e.length && e.end(e.length - 1) - v.currentTime > 14) v.currentTime = e.end(e.length - 1) - 6; v.play().catch(() => { v.muted = true; v.play().catch(() => { }) }); B.add('play'); hud() }
 $('go').onclick = listen;
-let hT = 0; function hud() { B.add('hud'); clearTimeout(hT); hT = setTimeout(() => B.remove('hud'), 3000) } addEventListener('pointermove', hud); addEventListener('pointerdown', hud); addEventListener('keydown', hud);
+let hT = 0; function hud() { if (FRAME) return; B.add('hud'); clearTimeout(hT); hT = setTimeout(() => B.remove('hud'), 3000) } addEventListener('pointermove', hud); addEventListener('pointerdown', hud); addEventListener('keydown', hud);
 $('full').onclick = async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); else v.webkitEnterFullscreen() } catch { v.webkitEnterFullscreen?.() } };
 async function look() { // 始まりと終わりを見に行く。Mac が居ないときは、つながらない＝配信していない
   let n = null; try { n = await (await fetch(SRC + 'now' + (src ? '?id=' + me : ''), { cache: 'no-store', signal: AbortSignal.timeout(6000) })).json() } catch { }
