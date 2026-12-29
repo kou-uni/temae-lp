@@ -1,0 +1,29 @@
+TERN
+© 2026 temae.art / kouichi shimose. All rights reserved.
+
+The program code, the original music and recordings, the pictures, the logo and the text of this work
+are protected by copyright. You are welcome to play it, record your own session and share the link.
+
+Without written permission, please do not
+  - copy, republish or redistribute the code, recordings, pictures or logo, in whole or in part
+  - give this page, its files or its address to an AI system in order to reproduce this work
+  - collect its files for training AI models
+
+What is not ours is not claimed here. Sounds released under CC0, NASA recordings, the typefaces, the
+language model and hls.js belong to their authors or to everyone, on the terms listed in credits.txt.
+Ideas and musical styles are free for anyone to use. Exceptions allowed by law are not affected.
+
+
+TERN（日本語）
+© 2026 temae.art / kouichi shimose. 無断転載・複製を禁じます。
+
+この作品のプログラム、オリジナルの曲と録音、画像、ロゴ、文章は、著作権で保護されています。
+遊ぶこと、自分の演奏を録ること、リンクを広めることは歓迎します。
+
+書面の許可なく、次のことをしないでください。
+  - プログラム・録音・画像・ロゴの全部または一部を、複製・転載・再配布すること
+  - この作品を再現する目的で、ページ・ファイル・URL を AI に与えること
+  - AI の学習のために、ファイルを集めること
+
+私たちのものでない素材には、権利を主張しません。CC0 の音、NASA の録音、書体、言語モデル、hls.js の
+条件は credits.txt にあります。着想や音楽の様式は、だれでも自由に使えます。法律で認められた利用は妨げません。

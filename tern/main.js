@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 舞台。手（DJ 台・指・鍵盤）、AI、脳波、部屋、Vault の5つをつなぎ、音と絵へ渡す。
 // ?sec=5 で録画の長さ、window.__dj は試験の入口。
 import { Sound, VOICES, SHORT, ALLV, ARTS, CUTS } from './audio.js';

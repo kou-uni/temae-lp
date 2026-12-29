@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // FLOCK：溝がほどけて、群れになる。
 // レコードを光の粒だけで作る。音が高ぶると縁の溝からほどけて群れになって飛び、静まるか、皿に手を置くと盤へ戻る。
 // 粒の場所は毎コマ「番号と時刻」だけから計算する（覚えておくものが無いので、巻き戻しもスクラッチもそのまま効く）

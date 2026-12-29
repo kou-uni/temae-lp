@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 録音の曲を回す（1曲に1つ）。曲は TERN のために書き下ろして書き出したもの（compose/）で、4パート（太鼓・低音・鍵盤・旋律）に分けて8小節ずつ置いてある。
 // レコードと同じで、速さを変えると高さも動く。録音がまだ来ていない所は false を返し、呼んだ側が文法の音で代わりに弾く
 export const PARTS = ['drums', 'bass', 'keys', 'lead'];

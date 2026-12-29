@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 絵。10の世界 × 3つの器（地平・トンネル・惑星）× ジャンルの色。まんなかで回る円盤がレコード。
 // 段取り：① 荒い升目で形を光線で探し、色の境目・線・明るさ・奥行きを「値のまま」書く → ② 実寸で印刷の版のように塗る
 //        → ③ Vault の点と線を重ねる → ④ つまみや皿の効き（鏡・裂け・升目・残像）→ ⑤ 文字

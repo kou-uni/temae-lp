@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // DJ 台（Numark DJ2GO2）の部品表・働きの表・信号の読み取り。
 // 絵の画面（index.html）と割り当ての画面（deck.html）の両方が、これ1枚を見る。
 

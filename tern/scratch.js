@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 皿の芯。ふだんは素通しで直近4秒を覚える。声のレコード（wax）は別の溝に載っていて、ビートを下げて手で引く。
 export function makeScratch(sr) {
   const N = sr * 4 | 0, L = new Float32Array(N), R = new Float32Array(N);

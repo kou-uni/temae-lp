@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 作曲。録ったループは使わず、ジャンルごとの「文法」から毎回その場で4小節を書く。
 // ここは音を鳴らさない。「何を・いつ・どれくらい」の表だけを返す。
 import { ADDED } from './genres.js';

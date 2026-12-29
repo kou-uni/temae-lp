@@ -1,3 +1,4 @@
+/*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // AI の流儀。よく知られた DJ の「決め方」を6つに分けたもの（中身は ai/dj.py、出典は README）
 export const WAYS = {
   cuts: ['CUTTER', 'Talks in scratched voices.'],
