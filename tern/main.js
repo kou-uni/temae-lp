@@ -47,7 +47,7 @@ function onBlink() { if (!live) return; V.blink(); S.bird(); mark('BLINK', C.min
 function onJaw() { if (!live) return; mark('CLENCH', C.mind); heat = clamp(heat + .22); if (S.running) S.shot('orch'); fx.blk = now() + 900 }
 
 // ── 右上のひとこと：いま誰が何をしたか
-let told = ['', 0]; const tell = t => told = [t, now()]; let mT = 0; function msg(t, ms = 4200) { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mT); mT = setTimeout(() => $('msg').classList.remove('on'), ms) }
+let told = ['', 0]; const tell = t => told = [t, now()]; let mT = 0; function msg(t, ms = 4310) { $('msg').textContent = t; $('msg').classList.add('on'); clearTimeout(mT); mT = setTimeout(() => $('msg').classList.remove('on'), ms) }
 
 // ── 高ぶり：満タンで1小節だけ鼓動になり、そのあと8小節、別のジャンルの太鼓と別の色になる
 let heat = 0, busy = 0;
@@ -247,7 +247,7 @@ function drag(el, vel) { let l = null; el.addEventListener('pointerdown', e => {
 drag($('platter'), (e, l) => { const r = $('platter').getBoundingClientRect(), a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); let x = l ? a - l.a : 0; if (x > Math.PI) x -= 2 * Math.PI; if (x < -Math.PI) x += 2 * Math.PI; return { a, d: x / 3.49 } });
 drag($('stage'), (e, l) => ({ x: e.clientX, d: l ? (e.clientX - l.x) / 420 : 0 }));
 // 盤に載っている声の名前。FLOCK では、替わったときとさわったときだけ出して消す（出しっぱなしにすると、群れの上に字が居座る）
-let waxT = 0; const waxShow = () => { const b = $('waxn').parentNode; b.classList.add('on'); clearTimeout(waxT); waxT = setTimeout(() => b.classList.remove('on'), 1400) };
+let waxT = 0; const waxShow = () => { const b = $('waxn').parentNode; b.classList.add('on'); clearTimeout(waxT); waxT = setTimeout(() => b.classList.remove('on'), 1430) };
 const wax = () => { const s = beatWax ? 'THE BEAT' : S.wax == 'OWN' ? 'YOURS' : S.wax || 'AHH', new_ = $('waxn').textContent != s; $('waxn').textContent = s; if (new_ && live) waxShow() };
 
 // ── DJ 台
@@ -306,7 +306,7 @@ document.addEventListener('fullscreenchange', () => $('full').textContent = docu
 let wantOn = false; const wake = () => { if (S.c && wantOn && S.c.state != 'running') { S.loud(); S.c.resume().catch(() => { }) } }; for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wake, true); document.addEventListener('visibilitychange', () => document.hidden || wake()); // iPhone が「さわった」と数えるのは、指を離した瞬間
 setInterval(() => { $('wake').hidden = !(wantOn && S.c && S.c.state != 'running' && now() - onT > 500) }, 300); let onT = 0;
 function go() { wantOn = true; onT = now(); S.start().then(() => { if (!wantOn) S.stop(); for (const k in S.v) if (k != 'melt' || S.v.melt != .5) S.set(k, S.v[k]); wax(); paint() }) } function stop() { wantOn = false; S.stop(); setTimeout(paint, 0) }
-function begin() { if (live) return; live = true; document.body.classList.add('live'); clock = 0; fit(); go(); hud(5200); setTimeout(() => { if (!A.hold) ask(true) }, 1800); setTimeout(() => V.shout(GENRES[S.g].name.toUpperCase(), C.bone, 2), 500); if (/iP(hone|od)/.test(navigator.userAgent)) setTimeout(() => msg('No sound? Turn off silent mode and turn the volume up.', 7000), 1200); if (!phone.matches && !document.body.classList.contains('deck')) setTimeout(() => msg('Drag the picture to scratch. Move the mouse for controls.', 5200), 1400) }
+function begin() { if (live) return; live = true; document.body.classList.add('live'); clock = 0; fit(); go(); hud(5130); setTimeout(() => { if (!A.hold) ask(true) }, 1800); setTimeout(() => V.shout(GENRES[S.g].name.toUpperCase(), C.bone, 2), 500); if (/iP(hone|od)/.test(navigator.userAgent)) setTimeout(() => msg('No sound? Turn off silent mode and turn the volume up.', 7000), 1200); if (!phone.matches && !document.body.classList.contains('deck')) setTimeout(() => msg('Drag the picture to scratch. Move the mouse for controls.', 5200), 1400) }
 $('lookb').onclick = () => act('look'); $('melb').onclick = () => act('melody'); $('start').onclick = begin; $('play').onclick = () => act('play');
 
 // ── 載せる：ファイル・鳴っているタブ・マイク

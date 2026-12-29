@@ -44,7 +44,7 @@ const KITS = {
   dry: () => ({ kick: soft(kick(118, 58, .016, .09, .7, 2), 5200), snare: snare(232, .045, .055, .85, 1400, 1.8), hat: metal(.06, .013, 44, 7600), open: metal(.22, .05, 44, 7000), rim: ping([1500, 410], .012, 0, .7) }),
   machine: () => ({ kick: kick(225, 47, .026, .22, .5, 2.4), snare: snare(200, .05, .1, .6, 1300), hat: metal(.07, .017, 43, 8000) }),
 };
-const GAIN = { kick: .95, snare: .62, clap: .55, hat: .26, open: .24, ride: .3, crash: .28, pedal: .2, rim: .5, tom: .6, conga: .5, block: .32, bell: .3 };
+const GAIN = { kick: .946, snare: .617, clap: .5448, hat: .2606, open: .2376, ride: .2986, crash: .28, pedal: .2, rim: .5, tom: .5944, conga: .4976, block: .32, bell: .2979 };
 // 雨の下地。[録音, 左右, 響き, 押す RAIN での量]。長さが8・7・10・9秒と違うので、重なり方がいつも変わる
 const BEDS = [['SOFT', 0, .06, .8], ['STEADY', .15, .04, 1], ['EAVES', -.45, .2, .9], ['CLOTH', .5, .2, .8]], PLIPS = ['PLIP1', 'PLIP2', 'PLIP2', 'PLIP3', 'PLIP4', 'PLIP5', 'PLIP6', 'PLIP7', 'PLIP8'];
 // LO-FI は本物の録音で鳴らす。太鼓は [録音, 量]、鍵盤は [録音, 録った高さ, ここまで受け持つ]。裏拍の「かっ」は RIM_B＝縁だけ（本人が選んだ）。RIM_A＝スネアのリムショット、RIM_C＝やわらかいスネアは聴き比べ用
@@ -71,7 +71,7 @@ export class Sound {
   async init(ctx) {
     const C = this.c = ctx || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), g = v => { const n = C.createGain(); n.gain.value = v; return n };
     this.G = g; this.noise = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const nd = this.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = rnd();
-    const B = this.b = {}; for (const [k, v] of Object.entries({ drums: .9, bass: .66, keys: .8, lead: .75, horns: .7, strings: .75, perc: .7, voice: .9, vault: .6, mind: .5, nature: .5, fx: .8 })) B[k] = g(v);
+    const B = this.b = {}; for (const [k, v] of Object.entries({ drums: .9, bass: .6568, keys: .8072, lead: .7466, horns: .6952, strings: .7568, perc: .7, voice: .9, vault: .6, mind: .5, nature: .5, fx: .8 })) B[k] = g(v);
     this.youG = g(1); this.aiG = g(.7); this.duck = g(1); this.duck2 = g(1); this.pre = g(.8); this.tone = this.filt('lowpass', 18000, .4, null);
     B.drums.connect(this.youG); for (const k of ['bass', 'keys', 'lead']) B[k].connect(this.duck); this.duck.connect(this.youG);
     for (const k of ['horns', 'strings', 'perc', 'voice']) B[k].connect(this.duck2); this.duck2.connect(this.aiG);
@@ -80,11 +80,11 @@ export class Sound {
     this.youG.connect(this.tone); this.aiG.connect(this.tone); this.tone.connect(this.wow).connect(this.pre); for (const k of ['vault', 'mind', 'nature', 'fx']) B[k].connect(this.pre);
     // 残響とやまびこ
     const len = C.sampleRate * 2.2 | 0, ir = C.createBuffer(2, len, C.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c), l = lpf(5200); for (let i = 0; i < len; i++) d[i] = l(rnd()) * (1 - i / len) ** 3.4 }
-    this.rev = C.createConvolver(); this.rev.buffer = ir; this.revG = g(.35); this.rev.connect(this.revG).connect(this.pre);
-    this.dly = C.createDelay(2.5); this.dly.delayTime.value = .4; this.fb = g(.38); const df = this.filt('bandpass', 1300, .5, null); this.dly.connect(df).connect(this.fb).connect(this.dly); this.dg = g(.5); df.connect(this.dg).connect(this.pre); df.connect(this.rev);
+    this.rev = C.createConvolver(); this.rev.buffer = ir; this.revG = g(.3484); this.rev.connect(this.revG).connect(this.pre);
+    this.dly = C.createDelay(2.5); this.dly.delayTime.value = .4; this.fb = g(.38); const df = this.filt('bandpass', 1297, .5, null); this.dly.connect(df).connect(this.fb).connect(this.dly); this.dg = g(.5); df.connect(this.dg).connect(this.pre); df.connect(this.rev);
     this.throw = g(0); this.pre0 = g(1); this.tone.connect(this.throw).connect(this.dly);
     // 階段の歪み（ORIGIN の低音：蛙の喉のようなデジタルの声）
-    this.stair = C.createWaveShaper(); const cv = new Float32Array(2048); for (let i = 0; i < 2048; i++) cv[i] = Math.round(Math.sin((i / 1023.5 - 1) * 2.3) * 4.5) / 4.5; this.stair.curve = cv; this.stLp = this.filt('lowpass', 900, 5, null); const sg = g(.34); this.stair.connect(this.stLp).connect(sg).connect(B.bass);
+    this.stair = C.createWaveShaper(); const cv = new Float32Array(2048); for (let i = 0; i < 2048; i++) cv[i] = Math.round(Math.sin((i / 1023.5 - 1) * 2.3) * 4.5) / 4.5; this.stair.curve = cv; this.stLp = this.filt('lowpass', 896, 5, null); const sg = g(.34); this.stair.connect(this.stLp).connect(sg).connect(B.bass);
     // 歪み（ACID の低音と、もう1台の線）
     const fuzz = (drive, lv, to) => { const w = C.createWaveShaper(), c = new Float32Array(1025), o = g(lv); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * drive); w.curve = c; w.oversample = '2x'; w.connect(o).connect(to); return w }; this.fuzz = fuzz(3.2, .5, B.bass); this.fuzz2 = fuzz(2.4, .34, B.lead);
     // SCREAM：強い共鳴の低域／高域通過と、動かした速さで鳴く同じ高さの鋸
@@ -93,7 +93,7 @@ export class Sound {
     await this.initScratch(); this.hp.connect(this.scr); this.cryG.connect(this.scr);
     const cp = C.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 3; cp.attack.value = .012; cp.release.value = .16;
     const lim = C.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09;
-    this.master = g(.8); const ls = this.filt('lowshelf', 110, .7, null), hs = this.filt('highshelf', 3800, .7, null); ls.gain.value = -3; hs.gain.value = 6; this.scr.connect(ls).connect(hs).connect(cp).connect(lim).connect(this.master); this.out = g(1); this.master.connect(this.out).connect(C.destination); // 録画・配信は master から、耳へは out から
+    this.master = g(.8); const ls = this.filt('lowshelf', 110, .7, null), hs = this.filt('highshelf', 3782, .7, null); ls.gain.value = -3; hs.gain.value = 6; this.scr.connect(ls).connect(hs).connect(cp).connect(lim).connect(this.master); this.out = g(1); this.master.connect(this.out).connect(C.destination); // 録画・配信は master から、耳へは out から
     this.an = C.createAnalyser(); this.an.fftSize = 2048; this.an.smoothingTimeConstant = .7; this.master.connect(this.an); this.spec = new Uint8Array(1024); this.wave = new Float32Array(2048);
     // 風と、レコードのぷちぷち
     const loop = (buf, out) => { const s = C.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(out); s.start(); return s };
