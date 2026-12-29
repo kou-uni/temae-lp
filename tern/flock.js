@@ -76,49 +76,58 @@ const CITY = COMMON + `uniform vec3 pP,pS,pG,cp;uniform mat3 CM;uniform float hy
 float px;                                                                   // 1画素の太さ（距離1のとき）
 vec3 lift(vec3 k){float m=max(k.r,max(k.g,k.b));return k/max(m,.02);}
 float ln(float e,float w,float t){float a=max(w,t*px*1.1);return smoothstep(a,0.,abs(e))*w/a;}
-vec3 haze(vec3 d){vec3 P=lift(pP),S=lift(pS);float y=abs(d.y);return (mix(S,P,.5+.5*sin(d.x*3.+T*.07))*.10*exp(-y*7.)+mix(pG,S*.3,.3)*.16*exp(-y*2.2))*(.45+.55*of+.3*B.x)*(.3+.7*dim);}
-vec3 face(vec3 p,vec3 n,vec2 c,float hs,float H,float h1_,float h2,float t){
-vec3 P=lift(pP),S=lift(pS),q=p-vec3(c.x+.5,0.,c.y+.5),col=vec3(.004,.005,.011)+pG*.05;float nr=exp(-pow(p.z-cp.z-ba*20.,2.)*.35)*(1.-ba);vec3 A=h2>.5?P:S;
-if(n.y>.5){float e=hs-max(abs(q.x),abs(q.z));col+=A*(ln(e-.015,.012,t)*1.6+.05*step(.0,e))*(.4+of);float r=length(q.xz);col+=S*ln(r-.13,.01,t)*step(.8,h1_)*2.*of;return col*dim;}
-float fx=n.x>.5?q.z:q.x,y=p.y,ww=.024+.016*h2,wh=.031;vec2 g=vec2((fx+hs)/ww,y/wh),id=floor(g),f=fract(g);float aa=t*px/ww,far_=smoothstep(.22,.8,aa);
-float w=mix(smoothstep(.12,.12+aa+.05,f.x)*smoothstep(.12,.12+aa+.05,1.-f.x)*smoothstep(.2,.2+aa+.05,f.y)*smoothstep(.16,.16+aa+.05,1.-f.y),.5,far_);
-float k=h1(id+c*7.31+(n.x>.5?3.:0.)),den=(.16+.22*h1_)*(.25+1.5*h1(vec2(id.y,c.x*3.+c.y)))*step(.14,h1(vec2(floor(id.x/3.),c.y+5.))),on=mix(step(1.-den,k),den,far_);vec3 warm=mix(vec3(1.,.72,.42),vec3(.62,.8,1.),step(.6,h1(id.yx+c)));
-if(h2>.7){float bar=floor(id.x/4.),lv=.06+.9*spec(fract(h1_*3.7+h1(vec2(bar,c.y))*.35))*(.55+.45*of);float u=y/H;on=smoothstep(lv+.02,lv-.02,u)*(.35+.65*step(.18,k));warm=mix(P,S,clamp(u*1.5-.1,0.,1.))*1.15;on+=ln(u-lv-.025,.012,t*.2)*2.;on*=mix(step(.5,mod(id.x,4.)),.75,far_);}
-col+=warm*w*on*(.3+.95*of*(.5+.5*h1_)+1.3*nr)*.95;
-float e=min(hs-abs(fx),H-y);if(h1_>.38)col+=A*ln(e-.006,.008,t)*(.55+1.7*of+2.2*nr)*(1.+bo);
-// 大通りの看板：意味のない字が、16分ごとに書き換わる
-if(n.x>.5&&abs(c.x+.5)<1.6&&h2<.62){float u=(y-.22*H)/(.6*H),v=fx/.085;if(u>0.&&u<1.&&abs(v)<1.){vec2 z=floor(vec2(v*3.,y/.03));float b=step(.52,h1(z+c*3.+floor(tk/4.+h1_*9.)*vec2(0.,1.)));b*=step(.12,fract(y/.03))*step(.1,fract(v*3.));col=col*.2+mix(S,P,step(.5,h1_))*(mix(b,.45,far_)*1.9+.10)*(.35+of);col+=A*ln(1.-abs(v),.06,t*8.)*.8;}}
-return col*(.12+.88*dim);}
+const vec3 AMB=vec3(1.,.66,.36),ICE=vec3(.72,.86,1.);
+// 街あかりを含んだ霧。地平は暖かく、上は夜の青。ビルの形は、線ではなくこの濃淡で見える
+vec3 haze(vec3 d){float y=max(d.y,-.15),g=exp(-abs(y)*6.5);vec3 lo=mix(AMB*vec3(1.,.82,.8),lift(pS),.35+.35*sin(d.x*2.2+T*.05)),hi=mix(vec3(.05,.12,.34),lift(pS)*.5,.4);lo=mix(lo,AMB,.35);return (lo*.40*g*g*(.7+.35*of+.25*B.x+.5*bm+.7*bo)+hi*.52*exp(-abs(y)*1.9)*(.8+.3*bm)/(1.+.16*cp.y))*(.25+.75*dim);}
+vec3 face(vec3 p,vec3 n,vec3 d,vec2 c,float hs,float H,float a,float b,float t){
+vec3 q=p-vec3(c.x+.5,0.,c.y+.5),P=lift(pP),S=lift(pS);float fr=.05+.6*pow(1.-abs(dot(d,n)),4.);vec3 rf=reflect(d,n),col=vec3(.0035,.0045,.008);
+if(n.y>.5){float r=length(q.xz);col+=haze(rf)*.35;col+=vec3(1.,.16,.09)*exp(-r*r*900.)*(.4+.6*step(.5,fract(T*.4+a)))*2.*step(.55,a);return col;}
+float fx=n.x>.5?q.z:q.x,y=p.y,sd=n.x>.5?3.:0.;col+=haze(vec3(rf.x,abs(rf.y),rf.z))*fr*(1.+.35*vn(vec2(fx*30.,y*9.)+c));
+// 3つの建て方：0＝住まい（小さな灯り）、1＝事務所（横に続く窓）、2＝硝子の塔（細い縦の窓）
+float ty=b<.4?0.:b<.72?1.:2.;vec2 w=ty<.5?vec2(.030,.036):ty<1.5?vec2(.020,.040):vec2(.013,.055);vec2 g=vec2((fx+hs)/w.x,y/w.y),id=floor(g),f=fract(g);vec2 aa=vec2(t*px/w.x,t*px/w.y)*1.2;
+float fa=smoothstep(.3,1.,max(aa.x,aa.y)),mx=ty<.5?.24:ty<1.5?.07:.2,my=ty<.5?.27:ty<1.5?.24:.05;
+float m=smoothstep(mx-aa.x,mx+aa.x,min(f.x,1.-f.x))*smoothstep(my-aa.y,my+aa.y,min(f.y,1.-f.y)),cov=(1.-2.*mx)*(1.-2.*my);m=mix(m,cov,fa);
+float fl=h1(vec2(id.y,c.x*5.+c.y+sd)),run=h1(vec2(floor(id.x/(ty<.5?1.:ty<1.5?5.:3.)+fl*7.),id.y+c.x*9.+c.y*3.+sd)),k=h1(id+c*7.31+sd);
+// 灯る割合：ドロップで街じゅうが起きる
+float den=(ty<.5?.20:ty<1.5?.24+.30*step(.8,fl):.30)*(.65+.7*a)*(.75+.8*bm+.22*min(cp.y,4.6))*(.25+.75*dim);float on=mix(smoothstep(den+.02,den-.02,run),den,fa);
+vec3 lt=mix(AMB,ICE,ty<.5?.22*step(.8,k):ty<1.5?step(.45,a)*.9:.75);lt=mix(lt,mix(S,P,k),ty>1.5?.45:.12*step(.9,k));
+if(ty>1.5){float lv=.10+.85*spec(fract(a*3.7+floor(id.x/6.)*.013))*(.6+.4*of);float u=y/H;on=mix(on*.35,1.,smoothstep(lv+.10,lv-.12,u))*(.45+.55*mix(k,.5,fa));}
+col+=lt*m*on*(.35+.65*mix(k,.5,fa))*(.75+.25*f.y)*(.60+.80*of*(.5+.5*a)+.45*bm+.8*bo+.14*min(cp.y,4.6))*1.75;
+// 通りの光が、足元から壁を洗う。角と軒は落とす
+float st=exp(-y*2.6)*(abs(c.x+.5)<1.6?1.:.35);col+=mix(AMB,S,.35+.3*sin(p.z*.7+c.x))*st*(.12+.15*of)*(.6+.4*vn(vec2(fx*14.,y*20.)));
+if(a>.52){float top=H-y;col+=mix(ICE,S,b)*exp(-top*6.)*.20*(.5+.8*of+bo);}
+col*=smoothstep(0.,.05,hs-abs(fx))*.35+.65;
+// 大通りの映像の壁：字も枠もない、ゆっくり流れる光
+if(n.x>.5&&abs(c.x+.5)<1.6&&ty>.5&&a>.2){float u=(y-.24*H)/(.5*H),v=fx/.16;float e=smoothstep(1.,.90,abs(v))*smoothstep(0.,.03,u)*smoothstep(1.,.97,u);if(e>0.){float fl2=fbm(vec2(v*1.1+c.y,u*3.2-T*.16)),l=smoothstep(.30,.78,fl2);float wv=exp(-pow((v-eeg(fract(u*.5+.2))*1.6)*7.,2.));vec3 sc=mix(S*.35,mix(S,P,l),l)*(.5+1.1*l)+P*wv*1.5;float led=mix(.7+.3*step(.3,fract(y*150.)),.88,smoothstep(.2,.8,t*px*150.));col=mix(col,sc*led*(.75+.75*of+.4*bm),e);}}
+return col*(.10+.90*dim);}
 vec3 trace(vec3 ro_,vec3 d,int N,out float tt){
 vec2 c=floor(ro_.xz),s=vec2(d.x<0.?-1.:1.,d.z<0.?-1.:1.),dd=1./max(abs(d.xz),vec2(1e-5)),sd=(s*(c-ro_.xz)+s*.5+.5)*dd;vec3 m=1./(abs(d)+1e-6)*vec3(d.x<0.?-1.:1.,d.y<0.?-1.:1.,d.z<0.?-1.:1.);float tr=0.;tt=1e3;float fl=d.y<0.?-ro_.y/d.y:1e3;
 for(int i=0;i<N;i++){if(tr>min(fl,far)||d.y>0.&&ro_.y+d.y*tr>9.)break;
 if(c.x<-1.5||c.x>.5){if(mod(c.y,6.)>.5){float a=h1(c*1.7+3.),b=h1(c.yx+19.),H=.7+3.*a*a+min(abs(c.x+.5),7.)*.26;if(b>.88)H+=3.4;float hs=.33+.13*b;vec3 bh=vec3(hs,H*.5,hs),n=m*(ro_-vec3(c.x+.5,H*.5,c.y+.5)),k=abs(m)*bh,t1=-n-k,t2=-n+k;float tN=max(max(t1.x,t1.y),t1.z),tF=min(min(t2.x,t2.y),t2.z);
-if(tN<tF&&tN>0.&&tN<fl){tt=tN;vec3 N_=step(t1.yzx,t1.xyz)*step(t1.zxy,t1.xyz);return face(ro_+d*tN,N_,c,hs,H,a,b,tN);}}}
+if(tN<tF&&tN>0.&&tN<fl){tt=tN;vec3 N_=step(t1.yzx,t1.xyz)*step(t1.zxy,t1.xyz);return face(ro_+d*tN,N_,d,c,hs,H,a,b,tN);}}}
 if(sd.x<sd.y){tr=sd.x;sd.x+=dd.x;c.x+=s.x;}else{tr=sd.y;sd.y+=dd.y;c.y+=s.y;}}
 return vec3(0);}
-// 光の門：1小節にひとつ、くぐる
-vec3 gates(vec3 ro_,vec3 d,float tt){vec3 c=vec3(0),P=lift(pP),S=lift(pS);if(d.z<.05)return c;float z0=ceil(ro_.z/6.)*6.;for(int i=0;i<4;i++){float z=z0+float(i)*6.,t=(z-ro_.z)/d.z;if(t>tt)break;vec2 p=(ro_+d*t).xy;if(p.y<0.)continue;float X=.93,Y=1.62;
-float e=max(abs(p.x)-X,p.y-Y),v=p.y<Y-.02?p.y:Y+(X-abs(p.x)),run=.35+.65*step(.5,fract(v*2.2-tk*.125));vec3 k=mix(P,S,mod(z/6.,2.));
-float fd=exp(-t*.07)*smoothstep(.15,.9,t);c+=k*(ln(e,.014,t)*2.6*run+ln(e+.07,.006,t)*1.1+exp(-abs(e)*26.)*.16)*fd*(.35+of*.9+bo)*(.15+.85*dim);}return c;}
+// 空中の渡り廊下：1小節にひとつ、下をくぐる。暗い躯体に、窓の灯りがひと並び
+vec4 deck(vec3 ro_,vec3 d,float tt){if(d.z<.05)return vec4(0);float z0=ceil(ro_.z/6.)*6.;for(int i=0;i<5;i++){float z=z0+float(i)*6.,t=(z-ro_.z)/d.z;if(t>tt)break;vec2 p=(ro_+d*t).xy;float yb=1.34+.5*h1(vec2(z,3.)),h=.15;if(abs(ro_.y-yb)<.55&&t<9.)continue;
+if(d.y>.001){float tb=(yb-ro_.y)/d.y,zb=ro_.z+d.z*tb,xb=ro_.x+d.x*tb;if(tb>0.&&tb<tt&&zb>z&&zb<z+.34&&abs(xb)<1.25){float lamp=exp(-pow((zb-z-.17)*22.,2.));return vec4(mix(vec3(.004,.005,.009)+AMB*.03+mix(ICE,AMB,.4)*lamp*(.35+.9*of+bo)*(.2+.8*dim),haze(d)*1.5,1.-exp(-tb*.07)),1.);}}
+float u=(p.y-yb)/h;if(u>0.&&u<1.&&abs(p.x)<1.25){float x=p.x/.035,aa=t*px/.035,w=mix(smoothstep(.08,.08+aa+.04,min(fract(x),1.-fract(x))),.8,smoothstep(.3,1.,aa))*smoothstep(.24,.32,u)*smoothstep(.80,.72,u);float k=h1(vec2(floor(x),z));vec3 c=vec3(.004,.005,.009)+mix(AMB,ICE,.25)*w*(.35+.65*k)*(.4+.75*of+bo)*(.15+.85*dim);return vec4(mix(c,haze(d)*1.5,1.-exp(-t*.07)),1.);}}return vec4(0);}
 void main(){vec2 f=gl_FragCoord.xy,q=((f/R*2.-1.)-sf)*R/min(R.x,R.y);px=2./(min(R.x,R.y)*cf);vec3 d=normalize(CM*vec3(q,cf)),P=lift(pP),S=lift(pS),mind=vec3(1.,.2,.1),c;float t;
 vec3 h=trace(cp,d,int(lit0),t);vec3 hz=haze(d);
-if(t<900.)c=mix(hz*1.6,h,exp(-t*.06));
+if(t<900.)c=mix(hz*1.25,h,exp(-t*mix(.085,.045,clamp(cp.y/4.,0.,1.))));
 else if(d.y<-.0004){float g=-cp.y/d.y;vec3 p=cp+d*g;t=g;float fg=exp(-g*.06),st=step(abs(p.x),1.);
-vec3 r=d;r.y=-d.y;float w=(vn(p.xz*vec2(26.,5.))-.5)*.10+(vn(p.xz*vec2(7.,2.)+T*.2)-.5)*.05;r.x+=w*(.4+g*.03);r.y+=abs(w)*.5;r=normalize(r);float t2;vec3 m=trace(p+vec3(0,.002,0),r,int(lit0*.55),t2);m=t2<900.?m*exp(-t2*.12):haze(r)*1.2;m+=gates(p,r,t2)*.6;
+vec3 r=d;r.y=-d.y;float w=(vn(p.xz*vec2(26.,5.))-.5)*.10+(vn(p.xz*vec2(7.,2.)+T*.2)-.5)*.05;r.x+=w*(.4+g*.03);r.y+=abs(w)*.5;r=normalize(r);float t2;vec3 m=trace(p+vec3(0,.002,0),r,int(lit0*.55),t2);m=t2<900.?m*exp(-t2*.12):haze(r)*1.2;{vec4 k=deck(p,r,t2);m=mix(m,k.rgb,k.a);}
 float wet=.25+.6*smoothstep(.35,.7,vn(p.xz*1.3))+.25*st;c=vec3(.005,.006,.012)+m*wet*mix(.35,1.,exp(-abs(d.y)*4.));
 if(st>.5){float x=abs(p.x),dash=step(.5,fract(p.z*1.5));c+=vec3(.75,.85,1.)*(ln(x-.5,.008,g)*dash*.5+ln(x-.95,.012,g)*.9)*(.35+.65*of);
 float e=eeg(fract(p.z*.11-T*.02)*.98+.01)*.17;c+=mind*(ln(p.x-e,.012,g)*3.2+exp(-abs(p.x-e)*22.)*.32)*(.75+.5*of);
 // 拍ごとに、光の輪が前へ走る
-float rr_=p.z-cp.z-ba*20.;c+=mix(P,S,x)*exp(-rr_*rr_*2.6)*(1.-ba)*(1.-ba)*1.5;
+float rr_=p.z-cp.z-ba*20.;c+=mix(ICE,S,x)*exp(-rr_*rr_*1.4)*(1.-ba)*(1.-ba)*.55;
 // 車の光の尾
-float L=floor(x*4.),dirn=p.x>0.?1.:-1.,cz=(p.z-T*dirn*(3.+L*1.3)*1.4)/3.2,ci=floor(cz),cu=fract(cz),b=step(.45,h1(vec2(ci,L*3.+dirn)));float lane=exp(-pow((fract(x*4.)-.5)*5.5,2.));c+=(dirn>0.?vec3(1.,.16,.12):vec3(.85,.93,1.))*b*lane*pow(dirn>0.?cu:1.-cu,5.)*.9;}
+float L=floor(x*4.),dirn=p.x>0.?1.:-1.,cz=(p.z-T*dirn*(3.+L*1.3)*1.4)/3.2,ci=floor(cz),cu=fract(cz),b=step(.45,h1(vec2(ci,L*3.+dirn)));float lane=exp(-pow((fract(x*4.)-.5)*5.5,2.));c+=(dirn>0.?vec3(1.,.16,.12):vec3(.85,.93,1.))*b*lane*pow(dirn>0.?cu:1.-cu,2.6)*(1.3+.8*bm)*smoothstep(.3,2.6,g);}
 c=mix(hz*1.3,c*(.3+.7*dim),fg);t=g;}
 else{float y=d.y;c=vec3(.0025,.003,.008)+mix(pG*.10,vec3(0),smoothstep(0.,.8,y))+hz;// 遠くの摩天楼：2枚の影絵
-for(int i=0;i<2;i++){float k=float(i),q0=atan(d.x,d.z)*(26.-9.*k)+k*40.,id=floor(q0),fx=fract(q0),a=h1(vec2(id,k*7.+2.)),H=(.05+.20*a*a+.10*step(.9,a))*(.75+.4*k)*step(.06,fx);if(y<H){float yy=y*(190.-50.*k);float W=step(1.-(.22+.3*a),h1(vec2(floor(fx*7.)+id*9.,floor(yy))))*step(.3,fract(yy))*step(.25,fract(fx*7.));vec3 A=mix(P,S,step(.5,h1(vec2(id,4.))));c=mix(hz*.8,vec3(.004,.005,.012),.45+.3*k)+mix(vec3(1.,.75,.5),A,.55)*W*(.10+.10*k)*(.5+.9*of)*dim+A*smoothstep(.006,0.,H-y)*(.3+.6*of)*dim*.7;}}
+for(int i=0;i<2;i++){float k=float(i),q0=atan(d.x,d.z)*(26.-9.*k)+k*40.,id=floor(q0),fx=fract(q0),a=h1(vec2(id,k*7.+2.)),H=(.05+.20*a*a+.10*step(.9,a))*(.75+.4*k)*step(.06,fx);if(y<H){float yy=y*(190.-50.*k);float W=step(1.-(.22+.3*a),h1(vec2(floor(fx*7.)+id*9.,floor(yy))))*step(.3,fract(yy))*step(.25,fract(fx*7.));c=mix(hz*.8,vec3(.004,.005,.012),.45+.3*k)+mix(AMB,ICE,.8*step(.5,h1(vec2(id,4.))))*W*(.10+.10*k)*(.5+.9*of)*dim+hz*.25;}}
 float n=fbm(vec2(d.x/(y+.25)*1.6+T*.03,1./(y+.25)*1.3));c+=mix(P,S,n)*.07*smoothstep(.45,.85,n)*(.3+of)*exp(-y*1.6);vec2 z=floor(d.xy/d.z*210.);c+=vec3(.7,.8,1.)*step(.9975,h1(z))*smoothstep(.1,.5,y)*(.25+.35*vn(z+T));}
-c+=gates(cp,d,t);
-// 夜空を切る光の束：ドロップまで取っておく
-if(bm>.01){float y0=.02;for(int i=0;i<7;i++){float a=float(i)/6.*2.-1.,s=(i%2==0)?1.:-1.;vec2 O=vec2(a*1.1,hy),v=q-O;float an=a*.35+s*(.42*sin(T*.55+float(i)*.7))+.1*s;vec2 D=vec2(sin(an),cos(an));float l=dot(v,D),e=abs(dot(v,vec2(D.y,-D.x)));if(l<0.)continue;float wd=.007+l*.028;c+=mix(P,S,float(i%3)*.5)*exp(-e*e/(wd*wd))*exp(-l*.75)*(.5+.7*vn(v*3.+T*.3))*bm*(.22+.5*of)*step(4.,t+step(0.,d.y)*5.);}}
+{vec4 k=deck(cp,d,t);c=mix(c,k.rgb,k.a);}
 // 盤のうしろは、街を暗くして溝を読ませる
 float rq=length(q);c*=mix(1.,mix(.2,1.,smoothstep(dr*.72,dr*1.22,rq)),1.-.6*clamp(rel,0.,1.));
 o=vec4(max(c,0.)*ct,1);}`;
