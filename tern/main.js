@@ -150,11 +150,14 @@ function chatter(k, bar, t) {
   if (bar - sayAt < 2 || Math.random() > (.16 + .3 * (S.v.accident ?? .35) + (k == 7 ? .22 : k == 3 ? .08 : 0)) * q) return;
   const at = t + pick([0, 0, 8, 12]) * S.st, r = voice(at); if (r) later(at, () => mark('VOICE: ' + r, C.mind));
 }
+// 旅の案内（街のあるジャンルだけ）：いまの節と、次のドロップまでの小節
+const trip = () => { const M = S.comp, T = M?.T, F = T?.form; if (!S.running || !ADDED[S.g]?.fx.city || !F || !M.G.tape) return null; const i = M.pos >> 3, e = M.pos % 8, D = j => 'DW'.includes(F[j % F.length]); let n = 1; while (!D(i + n) && n < F.length) n++; const now = S.step - (S.next - S.c.currentTime) / S.st, k = Math.max(0, Math.min(1, (now % 16) / 16)); return { f: F[i], u: (e + k) / 8, i, n: F.length, form: F, to: D(i) ? 0 : n * 8 - e } };
 function hook() { if (!S.hook()) return ''; mark('HOOK: 4 BARS', C.bone); V.shout('HOOK', C.bone, 1); return 'HOOK: 4 BARS' }
 
 // ── 小節と16分の時計
 S.onBar = (bar, t) => {
   const k = bar % 8; if (k == 6 && bar - A.wayAt >= 30 && !A.kept) newWay(); if (A.rows && A.pick < 0 && (k == 0 || A.now)) choose(bar, t); for (const e of A.ev) if (A.at + e.b == bar) exec(e, bar, t);
+  { const n = V.neo && trip(); if (n && n.f == 'U' && n.to > 0 && n.to < 4) later(t, () => V.shout(String(n.to), C.bone, 2)) }   // ドロップまで 3・2・1 を、群れが空に書く
   scratchAt(k, t); const loud = songOn?.say; aired += 16 * S.st; if (loud) stage(bar, t); else if (k == 3 && due()) spell(t);
   if (k == 6 && !A.hold && S.v.hands > .06) ask(); if (bar && !loud && Math.random() < (S.v.accident ?? .35) ** 1.5 * .8) accident(t); chatter(k, bar, t);
   if (k == 0 && bar) later(t, () => { const w = V.other(brain.dice()); if (!songOn) V.to(w, bar % 24 == 0 ? Math.random() * 3 | 0 : V.shape) }); if (borrowed && bar >= borrowed && !hot()) { borrowed = 0; S.comp.src = {}; S.comp.write() }
@@ -369,7 +372,7 @@ function frame(n) {
   if (jog.on || S.running) { plat = (plat + dt * (jog.on ? jog.rate : cr ?? 1) * 200) % 360; $('platter').style.setProperty('--r', plat + 'deg') }
   let plans = null; if (A.rows && !V.word) { const age = (n - A.t) / 1000, since = A.pick < 0 ? 0 : (n - (A.t2 || n)) / 1000; if (since < 6.5) plans = { way: 'AI STYLE: ' + WAYS[A.way][0], rows: A.rows, pick: A.pick < 0 || !A.t2 || A.t2 < A.t ? -1 : A.pick, age, fade: clamp((6.5 - since) / 1.2) } }
   const open = document.body.classList.contains('hud') && !rec && !air && !phone.matches && !walled(), small = phone.matches && !document.body.classList.contains('big') && !rec && !air, hr = new Date(), day = clamp(.5 - .5 * Math.cos((hr.getHours() + hr.getMinutes() / 60 - 1) / 24 * 6.283)); S.day = day; if (small && fr % 2 && !V.neo) return; const half = small && !V.neo; glass(dt, n, open || phone.matches);
-  V.draw(half ? dt * 2 : dt, { tick: S.running ? S.step : 0, prick: !still && !!S.held?.needle, soft: still, heat, mix: S.v.hands, hand: jog.held, zf: 5.2, time: clock, kick: still ? 0 : kick, bands: S.running ? S.bands() : [0, 0, 0], eeg: brain.last(128), long: brain.last(BUF).filter((_, i) => i % 2 == 0), spec: S.spec, calm: clamp(brain.calm), focus: clamp(brain.focus), hot: hot(), L: Object.values(S.ai), night: 1 - day, rate: jog.on ? jog.rate : cr || 0, tm, clean: small || walled() && !rec && !air, lift: open ? hudH : 0, head: open ? null : ['TERN', n - told[1] < 1700 ? told[0] : `${GENRES[S.g].name.toUpperCase()}  ${Math.round(S.bpm)}`], marks: marks.map(m => ({ ...m, age: brain.t - m.t })), sec: SEC, veil: !!(rec || air), tag: brain.real ? 'MIND' : 'MIND (SIMULATED)', plans });
+  V.draw(half ? dt * 2 : dt, { trip: trip(), beat: S.running ? S.step - (S.next - S.c.currentTime) / S.st : 0, st: S.running ? S.st : 0, tick: S.running ? S.step : 0, prick: !still && !!S.held?.needle, soft: still, heat, mix: S.v.hands, hand: jog.held, zf: 5.2, time: clock, kick: still ? 0 : kick, bands: S.running ? S.bands() : [0, 0, 0], eeg: brain.last(128), long: brain.last(BUF).filter((_, i) => i % 2 == 0), spec: S.spec, calm: clamp(brain.calm), focus: clamp(brain.focus), hot: hot(), L: Object.values(S.ai), night: 1 - day, rate: jog.on ? jog.rate : cr || 0, tm, clean: small || walled() && !rec && !air, lift: open ? hudH : 0, head: open ? null : ['TERN', n - told[1] < 1700 ? told[0] : `${GENRES[S.g].name.toUpperCase()}  ${Math.round(S.bpm)}`], marks: marks.map(m => ({ ...m, age: brain.t - m.t })), sec: SEC, veil: !!(rec || air), tag: brain.real ? 'MIND' : 'MIND (SIMULATED)', plans });
   if (air) { const { c, x } = air, o = V.out, k = Math.min(1920 / o.width, 1080 / o.height), w = o.width * k, h = o.height * k; if (w < 1919 || h < 1079) { x.fillStyle = '#050607'; x.fillRect(0, 0, 1920, 1080) } x.drawImage(o, (1920 - w) / 2, (1080 - h) / 2, w, h) }
 }
 (function loop(n) { frame(n ?? now()); requestAnimationFrame(loop) })();
