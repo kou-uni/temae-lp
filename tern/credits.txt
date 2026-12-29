@@ -66,6 +66,14 @@ DEEP   written for this work, rendered in advance and played back in your browse
   131333 nahmandub              CLAP
   The DEEP plans were written by the rules in ai/dj.py, not by the DJ model.
 
+HARD TECHNO, TECHNO CLASSIC   written for this work, rendered in advance and played back in your browser.
+  TECHNO CLASSIC is an original piece, written with deep respect for Yellow Magic Orchestra.
+  Nothing from their recordings is used. They took no part in this work and do not endorse it.
+  Almost every sound is synthesized. The two recorded ones:
+  University of Iowa Musical Instrument Samples   CYMBAL (both)
+  465803 Akssu                  CLAP (TECHNO CLASSIC), from Freesound, CC0
+  Their plans were written by the rules in ai/dj.py, not by the DJ model.
+
 TERN LIVE
   The live page plays with hls.js 1.7.5 (Apache License 2.0). The license text sits beside it.
 

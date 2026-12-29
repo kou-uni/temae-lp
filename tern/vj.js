@@ -1,17 +1,20 @@
 // 絵。10の世界 × 3つの器（地平・トンネル・惑星）× ジャンルの色。まんなかで回る円盤がレコード。
 // 段取り：① 荒い升目で形を光線で探し、色の境目・線・明るさ・奥行きを「値のまま」書く → ② 実寸で印刷の版のように塗る
 //        → ③ Vault の点と線を重ねる → ④ つまみや皿の効き（鏡・裂け・升目・残像）→ ⑤ 文字
+import { Flock } from './flock.js';
+import { ADDED } from './genres.js';
 export const WORLDS = ['DUNE', 'VEIN', 'TIDE', 'RINGS', 'STRATA', 'SEED', 'MEMORY', 'MERCURY', 'DISTRICT', 'TORN'], SHAPES = ['LAND', 'TUNNEL', 'PLANET'];
 // 地・主・副・空・墨
 export const PAL = {
   hiphop: ['#f4ead8', '#e8331c', '#1a40d1', '#f5b838', '#141314'], jazz: ['#143a78', '#f0e4c9', '#e2572b', '#0d2450', '#080d1c'], paranoia: ['#1d1e22', '#d4ff2a', '#ff3b1f', '#08090b', '#08090b'],
-  ska: ['#f7f5ec', '#141314', '#e23a22', '#dcd7c8', '#141314'], reggae: ['#1d7a43', '#f7c52d', '#d8321f', '#f3a02c', '#180f0a'], lofi: ['#d8c3a5', '#80607a', '#e9906e', '#463f63', '#211c2b'], origin: ['#8fd1c9', '#e8331c', '#f4ead8', '#f4ead8', '#141314'],
+  lofi: ['#d8c3a5', '#80607a', '#e9906e', '#463f63', '#211c2b'], origin: ['#8fd1c9', '#e8331c', '#f4ead8', '#f4ead8', '#141314'],
   acid: ['#ff4f9a', '#2a17b8', '#ffd21f', '#19d3b5', '#120a24'], funk: ['#c9b79c', '#7a1f2b', '#d99a2b', '#23303a', '#0e0d0f'], deep: ['#1c2f57', '#e2a15c', '#5fb8b0', '#0d1a38', '#070b18'],
 };
 // ジャンルの持ち場：半分くらいの割合で、この世界へ帰ってくる
 const HOME = { acid: [7, 7, 2], funk: [8, 9], deep: [2, 3] };
+for (const g in ADDED) { PAL[g] = ADDED[g].pal; HOME[g] = ADDED[g].home }
 // 見た目のモード（刷り方）。形と色はそのまま、版だけを替える
-export const LOOKS = ['PRINT', 'ENGRAVED', 'NIGHT', 'DOTS', 'CIPHER', 'INKBLOT', 'GLASS'];
+export const LOOKS = ['PRINT', 'ENGRAVED', 'NIGHT', 'DOTS', 'CIPHER', 'INKBLOT', 'GLASS', 'FLOCK'], FLOCK = 7; // FLOCK だけは刷り方ではなく、絵そのものが替わる（flock.js）。刷り方はその上にも重ねられる
 const V3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), GOLD = '#f0c75e', MIND = '#ff4b2b', AI = '#6c86ff', BONE = '#f4ead8', INK = '#0b0b0d';
 const HEAD = `#version 300 es
 precision highp float;uniform vec2 R;uniform float T,foc,roll,kick,ring,amp;uniform mat3 M;uniform vec3 ro,sh;uniform vec2 go,nm;uniform vec4 L;uniform vec3 B;uniform sampler2D wav;
@@ -90,7 +93,7 @@ col=mix(col,k,body);}
 float R2=ro2*(1.045+.15*w);col=mix(col,pI,1.-smoothstep(.022,.022+e,abs(r-R2)));col=mix(col,mind,1.-smoothstep(.011,.011+e,abs(r-R2)));}
 o=vec4(col,1);}`;
 const FIN = `#version 300 es
-precision highp float;uniform vec2 R;uniform float T,mir,blk,inv,tear,moz,lp,hold,pulse,fresh,push,melt,wp;uniform int lk,lk0;uniform vec3 pI;uniform sampler2D img,prev;out vec4 o;
+precision highp float;uniform vec2 R;uniform float T,mir,blk,inv,tear,moz,lp,hold,pulse,fresh,push,melt,wp,sw;uniform int lk,lk0;uniform vec3 pI;uniform sampler2D img,prev;out vec4 o;
 float h1(vec2 p){p=fract(p*vec2(.1031,.1030)+.137);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*17.13+p.y*7.7);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
@@ -112,7 +115,7 @@ if(blk>.01){vec2 c=floor(p*2.6);p+=(vec2(h1(c+floor(T*2.)),h1(c+9.+floor(T*2.)))
 p/=1.+push;vec2 uv=(p*m+R)*.5/R;vec3 c=plate(k,uv,f,U);
 if(lp>.02){vec3 s=c;for(int i=0;i<10;i++){float a=float(i)*2.4,r=sqrt(float(i)+.5)*.013*lp;s+=texture(img,uv+vec2(cos(a),sin(a)*R.x/R.y)*r).rgb;}c=mix(s/11.,pI,lp*.42);}
 vec2 g=f/R-.5;float t=.006;g=mat2(cos(t),-sin(t),sin(t),cos(t))*g*.985;if(melt>.01){float w=vn(vec2(gl_FragCoord.x/(U*26.),3.));g=f/R-.5;g+=vec2((vn(vec2(f.y/(U*60.),T))-.5)*.004,.002+.017*w*w)*melt;}c=mix(c,texture(prev,g+.5).rgb,hold*(1.-fresh)*(1.-dg));
-if(wp<1.)c=mix(c,vec3(1.,.294,.169),1.-smoothstep(4.*U,6.*U,abs(gl_FragCoord.y-ed*R.y)));c=mix(c,1.-c,inv);c+=(h1(floor(gl_FragCoord.xy/U)+floor(T*8.)*31.)-.5)*.035;o=vec4(c,1);}`.replace('PI2', '1.');
+if(sw>.5&&wp<1.&&gl_FragCoord.y/R.y<=ed)c=texture(prev,gl_FragCoord.xy/R).rgb;if(wp<1.)c=mix(c,vec3(1.,.294,.169),1.-smoothstep(4.*U,6.*U,abs(gl_FragCoord.y-ed*R.y)));c=mix(c,1.-c,inv);c+=(h1(floor(gl_FragCoord.xy/U)+floor(T*8.)*31.)-.5)*.035;o=vec4(c,1);}`.replace('PI2', '1.');
 const VS = `#version 300 es
 in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
 const PV = `#version 300 es
@@ -122,13 +125,13 @@ precision highp float;in float z;uniform vec2 R;uniform vec4 col;uniform float d
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l) }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 export class Visual {
-  constructor(canvas) { this.up = 0; { const i = new Image(); i.onload = () => { const c = this.mark = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(i, 0, 0, 160, 160) }; i.src = 'logo-mark.png' }
+  constructor(canvas) { this.up = 0; for (const [k, f] of [['mark', 'mark'], ['nameplate', 'word']]) { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), p = 16, g = c.getContext('2d'); c.width = i.width + p * 2; c.height = i.height + p * 2; g.shadowColor = '#0A0A0C'; g.shadowBlur = 14; g.drawImage(i, p, p); g.drawImage(i, p, p); this[k] = c }; i.src = `logo-${f}.png` } // 明るい絵の上でも読めるように、まわりを少しだけ暗くしておく
     this.out = canvas; this.x = canvas.getContext('2d', { alpha: false }); this.gc = document.createElement('canvas'); const g = this.g = this.gc.getContext('webgl2', { alpha: false, preserveDrawingBuffer: true, antialias: false, powerPreference: 'high-performance' });
     this.world = 0; this.next = 0; this.cut = 0; this.shape = 0; this.sh = [1, 0, 0]; this.T = 0; this.yaw = .3; this.goV = [0, .25]; this.go = [0, 0]; this.nm = [2, 3]; this.nmT = [2, 3]; this.q = .5; this.slow = 0; this.spin = 0;
     this.f = { ring: 1, mir: 0, blk: 0, inv: 0, tear: 0, moz: 0, lp: 0, thin: 0, hold: .12, push: 0, hot: 0, amp: .8, pulse: 0, cam: 0, warp: 0, say: 0 }; this.L = [0, 0, 0, 0]; this.pal = PAL.hiphop.map(V3); this.palT = this.pal; this.shouts = []; this.vault = null; this.path = null; this.wav = new Uint8Array(512).fill(128); this.at = -1; this.lit = []; this.lk = this.lk0 = 0; this.mood = [0, 0]; this.genre = 'hiphop'; this.wp = 1; this.f.melt = 0; this.hist = []; this.hc = 0;
     if (!g) return; this.float = g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float');
     const mk = (vs, fs) => { const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(h)); g.attachShader(p, h) } g.bindAttribLocation(p, 0, 'p'); g.linkProgram(p); p.u = {}; return p };
-    this.P = { field: mk(VS, FIELD), paint: mk(VS, PAINT), fin: mk(VS, FIN), pts: mk(PV, PF) };
+    this.P = { field: mk(VS, FIELD), paint: mk(VS, PAINT), fin: mk(VS, FIN), pts: mk(PV, PF) }; try { this.fl = new Flock(this, mk, VS) } catch (e) { console.warn('FLOCK', e) }
     this.tri = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.tri); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); this.wt = g.createTexture(); this.size(1280, 720);
   }
   // Vault の点と線（位置だけ）
@@ -144,8 +147,11 @@ export class Visual {
   other(d = Math.random()) { const now = this.cut > 0 ? this.next : this.world, H = (HOME[this.genre] || []).filter(w => w != now), L = WORLDS.map((_, i) => i).filter(i => i != 6 && i != now); return H.length && d < .5 ? H[d * 2 * H.length | 0] : L[Math.min(L.length - 1, (H.length ? d * 2 - 1 : d) * L.length | 0)] }
   get name() { return WORLDS[this.cut > 0 ? this.next : this.world] }
   ink(genre) { this.genre = genre; this.palT = PAL[genre].map(V3) }
-  shout(text, color = BONE, big = 1) { this.shouts = this.shouts.filter(s => s.big != big); this.shouts.push({ text, color, big, t: 0 }) }
-  look(i) { if (i == this.lk) return; this.lk0 = this.wp > .5 ? this.lk : this.lk0; this.lk = i; this.wp = 0 }
+  // 絵の元を替える：版画の世界か、光の群れか
+  source(neo) { neo = !!(neo && this.fl); if (neo == !!this.neo) return; this.neo = neo; if (this.C && !this.fresh) { this.wp = 0; this.sw = 1; this.lk0 = this.lk } }
+  hit(...a) { if (this.neo) this.fl.hit(...a) }
+  shout(text, color = BONE, big = 1) { if (this.neo && big > 1) { this.shouts = []; return this.fl.say(text) } this.shouts = this.shouts.filter(s => s.big != big); this.shouts.push({ text, color, big, t: 0 }) }
+  look(i) { if (i == this.lk) return; this.lk0 = this.wp > .5 ? this.lk : this.lk0; this.lk = i; if (!this.sw) this.wp = 0 }
   blink() { this.f.ring = 0 }
   cast(s) { this.path = s; this.at = -1; this.hexes = []; this.lit = [] }
   // 旋律の1音が鳴った：道の上の点が光る
@@ -198,28 +204,38 @@ export class Visual {
     const amp = s.eeg.slice(-10).reduce((a, x) => a + Math.abs(x), 0) / 10; E(f, 'pulse', clamp((amp - 30) / 70), 14);
     // カメラ
     const y0 = this.yaw * (1 - sh[1]), dist = (H > W ? 6.6 : 5.4) - f.hot * .7, up = sh[0] * (.75 + .35 * Math.sin(T * .11)) + sh[2] * 1.5, ro = [Math.sin(y0) * dist, up, -Math.cos(y0) * dist], tg = [0, sh[0] * .42, 0], roll2 = f.warp * .5 + Math.sin(T * .17) * .04;
-    const fw = norm(tg.map((v, i) => v - ro[i])), r0 = norm(cross([0, 1, 0], fw)), u0 = cross(fw, r0), c = Math.cos(roll2), n = Math.sin(roll2), rt = r0.map((v, i) => v * c + u0[i] * n), uu = u0.map((v, i) => v * c - r0[i] * n), M = [...rt, ...uu, ...fw], foc = 1.75; this.cam = { ro, rt, uu, fw, foc };
-    const rc = [0, sh[0] * .62, 0], lift = sh[2] * 1.12 + sh[0] * .8 + sh[1] * .25, back = fw.map(v => -v), rn = norm(back.map((v, i) => v * Math.cos(lift) + (i == 1 ? 1 : 0) * Math.sin(lift) + r0[i] * sh[2] * .22)), rx = norm(cross(uu, rn)), ry = cross(rn, rx), ri = sh[2] * 1.95, rr = 1.32 + sh[2] * 1.7;
+    const fw = norm(tg.map((v, i) => v - ro[i])), r0 = norm(cross([0, 1, 0], fw)), u0 = cross(fw, r0), c = Math.cos(roll2), n = Math.sin(roll2), rt = r0.map((v, i) => v * c + u0[i] * n), uu = u0.map((v, i) => v * c - r0[i] * n), M = [...rt, ...uu, ...fw], D = this.neo && this.dock, foc = this.neo ? 2 : 1.75; this.cam = { ro, rt, uu, fw, foc };
+    const rc = [0, sh[0] * .62, 0], lift = sh[2] * 1.12 + sh[0] * .8 + sh[1] * .25, back = fw.map(v => -v), rn = norm(back.map((v, i) => v * Math.cos(lift) + (i == 1 ? 1 : 0) * Math.sin(lift) + r0[i] * sh[2] * .22)), rx = norm(cross(uu, rn)), ry = cross(rn, rx), ri = sh[2] * 1.95, rr = 1.32 + sh[2] * 1.7 + (this.neo ? .22 * (1 - sh[2]) : 0);
     const sa = T * .02 + .6, sun = norm([Math.sin(sa + y0 * 0 + 2.6) * .7 * (1 - sh[1]) + fw[0] * .9, .42 * (1 - sh[1]) + .001, Math.cos(sa + 2.6) * .7 * (1 - sh[1]) + fw[2] * .9]);
     if (g) {
       for (let i = 0; i < 256; i++) { this.wav[i] = clamp(128 + (s.eeg[(i / 2) | 0] || 0) * 1.05, 0, 255); this.wav[256 + i] = s.spec ? s.spec[Math.min(1023, 2 + i * i / 160 | 0)] : 0 }
       this.bind(1, this.wt); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.R8, 256, 2, 0, g.RED, g.UNSIGNED_BYTE, this.wav); for (const k of ['MIN', 'MAG']) g.texParameteri(g.TEXTURE_2D, g[`TEXTURE_${k}_FILTER`], g.LINEAR); for (const k of ['S', 'T']) g.texParameteri(g.TEXTURE_2D, g['TEXTURE_WRAP_' + k], g.CLAMP_TO_EDGE);
       const [G, P2, S2, K, I] = this.pal, hot = f.hot > .5, C = { T, foc, roll: this.yaw * 1.2, kick: s.kick, ring: f.ring, amp: f.amp, M, ro, sh, go: this.go, nm: this.nm, L: this.L, B: s.bands };
-      let p = this.P.field; this.pass(p, this.F); g.disable(g.BLEND); this.uni(p, { ...C, R: [this.F.w, this.F.h], cut: this.cut ? this.cut * this.cut * (3 - 2 * this.cut) : 0, sun }); this.int(p, { sa: this.world, sb: this.next, wav: 1 }); g.drawArrays(g.TRIANGLES, 0, 3);
-      p = this.P.paint; this.pass(p, this.C); this.bind(0, this.F.t); this.uni(p, { ...C, R: [W, H], pG: hot ? P2 : G, pP: hot ? I : P2, pS: S2, pK: hot ? P2 : K, pI: hot ? [.96, .93, .87] : I, sun, rc, rx, ry, rn, spin: this.spin, ri, rr, thin: f.thin, calm: clamp(s.calm), night: s.night, mood: this.mood, hot: f.hot, say: f.say }); this.int(p, { fld: 0, wav: 1 }); g.drawArrays(g.TRIANGLES, 0, 3);
+      let p; if (this.neo) this.flock(dt, s, { ...C, rc, rx, ry, rn, ri, rr, sun, G, P2, S2, K, I, dist }); else {
+      p = this.P.field; this.pass(p, this.F); g.disable(g.BLEND); this.uni(p, { ...C, R: [this.F.w, this.F.h], cut: this.cut ? this.cut * this.cut * (3 - 2 * this.cut) : 0, sun }); this.int(p, { sa: this.world, sb: this.next, wav: 1 }); g.drawArrays(g.TRIANGLES, 0, 3);
+      p = this.P.paint; this.pass(p, this.C); this.bind(0, this.F.t); this.uni(p, { ...C, R: [W, H], pG: hot ? P2 : G, pP: hot ? I : P2, pS: S2, pK: hot ? P2 : K, pI: hot ? [.96, .93, .87] : I, sun, rc, rx, ry, rn, spin: this.spin, ri, rr, thin: f.thin, calm: clamp(s.calm), night: s.night, mood: this.mood, hot: f.hot, say: f.say }); this.int(p, { fld: 0, wav: 1 }); g.drawArrays(g.TRIANGLES, 0, 3) }
       const mem = this.world == 6 ? 1 - this.cut : this.next == 6 && this.cut ? this.cut : 0; this.vx = { sc: 6 + mem * 1.5 - sh[2] * .5, off: [0, 3.4 * (1 - mem) * sh[0] + mem * 1.2 * sh[0], 0], rot: T * .03 };
-      if (this.pb) { p = this.P.pts; const dark = dot(K, [.3, .6, .1]) * (1 - s.night * .5) < .5 || hot, ink = dark ? [.96, .92, .85] : I, k = .55 + .45 * mem; g.useProgram(p); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.bindBuffer(g.ARRAY_BUFFER, this.pb); g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0); this.uni(p, { M, ro, foc, R: [W, H], ...this.vx, big: .9 + mem * 1.3 + s.bands[2], col: [...ink, k * .3], dot_: 0 }); this.int(p, { fld: 0 }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.eb); g.drawElements(g.LINES, this.en, g.UNSIGNED_SHORT, 0); this.uni(p, { col: [...ink, k], dot_: 1 }); g.drawArrays(g.POINTS, 0, this.pn); g.disable(g.BLEND) }
-      const [a, b] = this.fb; p = this.P.fin; this.pass(p, b); this.bind(0, this.C.t); this.bind(2, a.t); this.uni(p, { R: [W, H], T, mir: f.mir, blk: f.blk, inv: f.inv, tear: f.tear, moz: f.moz, lp: f.lp, hold: f.hold, pulse: f.pulse * .55, fresh: this.fresh, push: f.push, melt: f.melt, wp: this.wp = Math.min(1, this.wp + dt / .42), pI: I }); this.int(p, { img: 0, prev: 2, lk: this.lk, lk0: this.lk0 }); g.drawArrays(g.TRIANGLES, 0, 3);
+      if (this.pb) { p = this.P.pts; const dark = dot(K, [.3, .6, .1]) * (1 - s.night * .5) < .5 || hot, ink = dark ? [.96, .92, .85] : I, k = (.55 + .45 * mem) * (this.neo ? .3 + .5 * mem : 1); this.bind(0, this.F.t); g.useProgram(p); g.enable(g.BLEND); g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA); g.bindBuffer(g.ARRAY_BUFFER, this.pb); g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0); this.uni(p, { M, ro, foc, R: [W, H], ...this.vx, big: .9 + mem * 1.3 + s.bands[2], col: [...ink, k * .3], dot_: 0 }); this.int(p, { fld: 0 }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.eb); g.drawElements(g.LINES, this.en, g.UNSIGNED_SHORT, 0); this.uni(p, { col: [...ink, k], dot_: 1 }); g.drawArrays(g.POINTS, 0, this.pn); g.disable(g.BLEND) }
+      const [a, b] = this.fb; p = this.P.fin; this.pass(p, b); this.bind(0, this.C.t); this.bind(2, a.t); this.uni(p, { sw: this.sw || 0, R: [W, H], T, mir: f.mir, blk: f.blk, inv: f.inv, tear: f.tear, moz: f.moz, lp: f.lp, hold: f.hold, pulse: f.pulse * .55, fresh: this.fresh, push: f.push, melt: f.melt, wp: this.wp = Math.min(1, this.wp + dt / .42), pI: I }); this.int(p, { img: 0, prev: 2, lk: this.lk, lk0: this.lk0 }); if (this.wp >= 1) this.sw = 0; g.drawArrays(g.TRIANGLES, 0, 3);
       g.bindFramebuffer(g.READ_FRAMEBUFFER, b.f); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null); g.blitFramebuffer(0, 0, W, H, 0, 0, W, H, g.COLOR_BUFFER_BIT, g.NEAREST); this.fb = [b, a]; this.fresh = 0; this.x.drawImage(this.gc, 0, 0);
     } else { this.x.fillStyle = '#e8331c'; this.x.fillRect(0, 0, W, H) }
     // 重い端末では、形を探す升目を荒くする
-    this.slow += ((dt > .024 ? 1 : 0) - this.slow) * .03; if (g && this.slow > .6 && this.q > .22) { this.q *= .78; this.slow = 0; this.fsize() }
+    this.slow += ((dt > .024 ? 1 : 0) - this.slow) * .03; if (g && this.slow > .6 && this.q > .22) { this.slow = 0; if (this.neo) this.fl.n = Math.max(.25, this.fl.n * .78); else { this.q *= .78; this.fsize() } }
     this.type(dt, s);
   }
+  // 光の群れ。スマホでは盤を、指でこする皿の位置（dock：画面の割合で x, y, 半径）に重ねる
+  flock(dt, s, C) {
+    const W = this.out.width, H = this.out.height, F = this.fl, D = this.dock, f = this.f, m = Math.min(W, H), to = D ? [D.x * 2 - 1, 1 - D.y * 2] : [0, (this.up || 0) / H * .92]; for (let i = 0; i < 2; i++) F.at[i] += (to[i] - F.at[i]) * (D ? 1 : Math.min(1, dt * 7));
+    let { rc, rx, ry, rn, ro, M, foc, ri, rr, sun, sh } = C; if (D) { const { rt, uu, fw } = this.cam, l = .3; rn = norm(fw.map((v, i) => -v * Math.cos(l) + uu[i] * Math.sin(l))); rx = rt; ry = norm(cross(rn, rx)); foc = D.r * 2 * W / m * C.dist / rr * .97; this.cam.foc = foc; if (sh[2] > .01) ri *= .5 }
+    { const { uu, fw } = this.cam; sun = norm(fw.map((v, i) => v + uu[i] * (D ? 0 : .1 + .02 * Math.sin(this.T * .11)))) } // 日蝕はいつも盤の真うしろ
+    const g = this.g; g.bindFramebuffer(g.FRAMEBUFFER, this.F.f); g.clearColor(0, 1, 1, 40); g.clear(g.COLOR_BUFFER_BIT);
+    const X = ADDED[this.genre]?.fx || {}, X_ = this.fxn ||= { nd: 0, gd: 0, tk: 0, age: 9 }; X_.age += dt; if ((s.tick || 0) % 4096 != X_.tk) { X_.tk = (s.tick || 0) % 4096; X_.age = 0 }
+    X_.nd += ((s.prick ? 1.5 : s.soft ? 0 : X.needle || 0) - X_.nd) * Math.min(1, dt * (s.prick ? 14 : 3)); X_.gd += ((X.grid || 0) - X_.gd) * Math.min(1, dt * 1.6);
+    F.draw(dt, { ...s, hot: f.hot > .5 }, { nd: X_.nd * Math.exp(-X_.age * 13), gd: X_.gd * (.72 + .28 * Math.min(1, s.kick || 0)), tk: X_.tk, T: this.T, foc, kick: s.kick, ring: f.ring, amp: f.amp, M, ro, sh, B: s.bands, rc, rx, ry, rn, ri, rr, sun, spin: this.spin + this.T * .35, thin: f.thin, say: f.say, pG: C.G, pP: C.P2, pS: C.S2, pK: C.K, pI: C.I }, this.C) }
   // 網点のぼかし：上はべた、下へ行くほど粒が小さくなって消える（色ごとに1枚つくって使い回す）
   tone(col, u, h) { const k = col + (u * 1000 | 0) + '|' + (h | 0), C = this.tones ||= new Map(); if (C.has(k)) return C.get(k); const p = Math.max(5, Math.round(11 * u)), c = document.createElement('canvas'); c.width = p * 2; c.height = Math.max(8, h | 0); const x = c.getContext('2d'); x.fillStyle = col; const solid = h * .2; x.fillRect(0, 0, c.width, solid); for (let r = 0, y = solid; y < h; r++, y += p) { const q = p * .78 * (1 - (y - solid) / (h - solid)) ** .8; for (let i = -1; i < 3; i++) { x.beginPath(); x.arc((i + (r % 2) / 2) * p, y, q, 0, 7); x.fill() } } const t = this.x.createPattern(c, 'repeat-x'); if (C.size > 40) C.clear(); C.set(k, t); return t }
   // 点の画面上の位置
-  spot(i) { const m = this.vault, { sc, off, rot } = this.vx, { ro, rt, uu, fw, foc } = this.cam, a = m.p[i * 3], b = m.p[i * 3 + 1], c = m.p[i * 3 + 2], s = Math.sin(rot), k = Math.cos(rot), P = [(k * a + s * c) * sc + off[0] - ro[0], b * sc + off[1] - ro[1], (-s * a + k * c) * sc + off[2] - ro[2]], z = dot(P, fw), W = this.out.width, H = this.out.height, q = Math.min(W, H) / 2 * foc / Math.max(.05, z); return { x: W / 2 + dot(P, rt) * q, y: H / 2 - dot(P, uu) * q, z } }
+  spot(i) { const m = this.vault, { sc, off, rot } = this.vx, { ro, rt, uu, fw, foc } = this.cam, a = m.p[i * 3], b = m.p[i * 3 + 1], c = m.p[i * 3 + 2], s = Math.sin(rot), k = Math.cos(rot), P = [(k * a + s * c) * sc + off[0] - ro[0], b * sc + off[1] - ro[1], (-s * a + k * c) * sc + off[2] - ro[2]], z = dot(P, fw), W = this.out.width, H = this.out.height, q = Math.min(W, H) / 2 * foc / Math.max(.05, z); const o = this.neo ? this.fl.at : [0, 0]; return { x: W / 2 * (1 + o[0]) + dot(P, rt) * q, y: H / 2 * (1 - o[1]) - dot(P, uu) * q, z } }
   // ── 文字
   type(dt, s) {
     const x = this.x, W = this.out.width, H = this.out.height, tall = H > W, u = Math.min(W, H) / 1080, L = 48 * u; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'round';
@@ -233,24 +249,25 @@ export class Visual {
     }
     // 大きな文字：声を鳴らした瞬間とジャンルが替わった瞬間だけ
     for (const S of this.shouts) { S.t += dt; const life = S.big > 1 ? 1.1 : .5, k = clamp((S.t - (S.big > 1 ? .7 : .12)) / (life - .3)); if (k >= 1) { S.done = 1; continue } x.save(); x.font = `700 100px DINC,"DIN Condensed","Arial Narrow",sans-serif`; const w = x.measureText(S.text).width, fs = Math.min(100 * (W - L * 2) / w, H * (tall ? .3 : .62)), z = 1 + .06 * Math.max(0, 1 - S.t / .09); x.font = `700 ${fs * z}px DINC,"DIN Condensed","Arial Narrow",sans-serif`; x.textAlign = 'center'; x.globalAlpha = (1 - k) ** 1.6; const cy = H * (tall ? .42 : .5) + fs * .35; x.fillStyle = INK; x.fillText(S.text, W / 2 + 9 * u, cy + 9 * u); x.fillStyle = S.color; x.fillText(S.text, W / 2, cy); x.restore() } this.shouts = this.shouts.filter(S => !S.done);
-    if (s.clean) return;
-    const top = tall ? H * .085 : 58 * u, by = Math.min(tall ? H * .775 : H, H - 74 * u - (this.up += ((s.lift || 0) * W / (this.out.clientWidth || W) - this.up) * Math.min(1, dt * 14))), chip = (t, X, Y, bg, fg, sz = 24, al = 1) => { x.font = `${sz * u}px Mono,monospace`; const w = x.measureText(t).width + 20 * u; x.globalAlpha = al; x.fillStyle = bg; x.fillRect(X, Y - sz * 1.05 * u, w, sz * 1.5 * u); x.fillStyle = fg; x.fillText(t, X + 10 * u, Y); x.globalAlpha = 1; return w };
+    if (s.clean) return; const neo = this.neo;
+    const top = tall ? H * .085 : 58 * u, by = Math.min(tall ? H * .775 : H, H - 74 * u - (this.up += ((s.lift || 0) * W / (this.out.clientWidth || W) - this.up) * Math.min(1, dt * 14))), chip = (t, X, Y, bg, fg, sz = 24, al = 1) => { x.font = `${sz * u}px Mono,monospace`; const w = x.measureText(t).width + 20 * u; x.globalAlpha = al; x.fillStyle = neo && bg == INK ? 'rgba(5,7,12,.52)' : bg; x.fillRect(X, Y - sz * 1.05 * u, w, sz * 1.5 * u); x.fillStyle = fg; x.fillText(t, X + 10 * u, Y); x.globalAlpha = 1; return w };
     // 上：名前と、いま鳴っているもの
-    if (s.head) { x.font = `700 ${30 * u}px DIN,"DIN Alternate",sans-serif`; const put = (t, X, al) => { x.textAlign = al; x.lineWidth = 7 * u; x.strokeStyle = INK; x.strokeText(t, X, top); x.fillStyle = BONE; x.fillText(t, X, top) }; const mk = this.mark ? 54 * u : 0; if (mk) x.drawImage(this.mark, L, top - 10 * u - mk / 2, mk, mk); put(s.head[0], L + (mk ? mk + 14 * u : 0), 'left'); put(s.head[1], W - L, 'right'); x.textAlign = 'left' }
+    if (s.head) { x.font = `700 ${30 * u}px DIN,"DIN Alternate",sans-serif`; const put = (t, X, al) => { x.textAlign = al; x.lineWidth = 7 * u; x.strokeStyle = INK; x.strokeText(t, X, top); x.fillStyle = BONE; x.fillText(t, X, top) }; const mk = this.mark ? 68 * u : 0, wd = this.nameplate, wh = 32 * u; if (mk) x.drawImage(this.mark, L - 4 * u, top - 10 * u - mk / 2, mk, mk); if (wd) x.drawImage(wd, L + mk + 2 * u, top - 10 * u - wh / 2, wh * wd.width / wd.height, wh); else put(s.head[0], L + (mk ? mk + 14 * u : 0), 'left'); put(s.head[1], W - L, 'right'); x.textAlign = 'left' }
     // 下の帯：脳波が砂丘になる。奥の稜線＝ゆっくりした波の強さ、手前の稜線＝細かい波の強さ、朱の1本＝いまの波そのもの。
     // 下に流れる粒は低音の大きさ。脳波と音が、同じ時間の上に並ぶ
     const n = s.eeg.length, hgt = 46 * u, E = s.long || s.eeg, N = E.length, px = i => i / (N - 1) * W, css = c => `rgb(${c.map(v => clamp(v) * 255 | 0)})`, dep = Math.min(H - by + hgt, 150 * u), wave = i => by - clamp(E[i] / 110, -1, 1) * hgt * .8;
     // まばたきや噛みしめの大きな振れは稜線に入れず、前後からならして、なだらかな丘にする
     const hill = (f, k) => { const o = new Float32Array(N); let v = -1; for (let i = 0; i < N; i++) { const q = Math.abs(E[i]) > 45 ? v : f(i); v = v < 0 ? Math.max(0, q) : v + (q - v) * k; o[i] = v } for (let i = N - 2; i >= 0; i--) o[i] = o[i + 1] + (o[i] - o[i + 1]) * k; return o }, slow = hill(i => Math.abs(E[i]), .03), fast = hill(i => Math.min(24, Math.abs(E[i] - (E[i - 2] ?? E[i]))), .055); const nz = a => { let hi = 0, lo = 99; for (let i = 0; i < N; i++) { hi = Math.max(hi, a[i]); lo = Math.min(lo, a[i]) } return v => clamp((v - lo) / Math.max(hi - lo, .8)) }, ns = nz(slow), nf = nz(fast), swell = .55 + .45 * clamp(s.bands[0] * 1.3);
     const ridge = (h, col, up) => { x.beginPath(); x.moveTo(0, by + dep); for (let i = 0; i < N; i += 3) x.lineTo(px(i), h(i)); x.lineTo(W, h(N - 1)); x.lineTo(W, by + dep); x.closePath(); x.save(); x.translate(0, by - hgt * up); x.fillStyle = this.tone(col, u, hgt * (up + 1.6)); x.fill(); x.restore(); x.strokeStyle = INK; x.lineWidth = 4 * u; x.beginPath(); for (let i = 0; i < N; i += 3) x.lineTo(px(i), h(i)); x.lineTo(W, h(N - 1)); x.stroke() };
-    ridge(i => by + hgt * .5 - (.22 + .78 * ns(slow[i])) * hgt * 2.7 * swell, css(this.pal[2]), 2.2); ridge(i => by + hgt * .75 - (.3 + .7 * nf(fast[i])) * hgt * 1.75, css(this.pal[1]), 1); { x.save(); x.translate(0, by); x.fillStyle = this.tone(INK, u, dep); x.beginPath(); x.moveTo(0, dep); for (let i = 0; i < N; i += 2) x.lineTo(px(i), wave(i) - by); x.lineTo(W, dep); x.closePath(); x.fill(); x.restore() }
+    if (neo) { x.save(); x.globalCompositeOperation = 'lighter'; const thread = (h, col, al) => { for (const [w, a] of [[7, .1], [1.3, 1]]) { x.globalAlpha = al * a; x.strokeStyle = col; x.lineWidth = w * u; x.beginPath(); for (let i = 0; i < N; i += 3) x.lineTo(px(i), h(i)); x.stroke() } }; for (let j = 0; j < 7; j++) { const q = j / 6; thread(i => by + hgt * .5 - (.22 + .78 * ns(slow[i])) * hgt * 2.4 * swell * q - (.3 + .7 * nf(fast[i])) * hgt * (1 - q) + hgt * .3 * (1 - q), css(this.pal[j < 3 ? 1 : 2].map(v => .25 + v * .75)), .12 + .3 * q * q) } x.restore() } else {
+    ridge(i => by + hgt * .5 - (.22 + .78 * ns(slow[i])) * hgt * 2.7 * swell, css(this.pal[2]), 2.2); ridge(i => by + hgt * .75 - (.3 + .7 * nf(fast[i])) * hgt * 1.75, css(this.pal[1]), 1); { x.save(); x.translate(0, by); x.fillStyle = this.tone(INK, u, dep); x.beginPath(); x.moveTo(0, dep); for (let i = 0; i < N; i += 2) x.lineTo(px(i), wave(i) - by); x.lineTo(W, dep); x.closePath(); x.fill(); x.restore() } }
     // 効いた瞬間：縦線が画面を貫き、砂に石を落としたように輪が広がる
-    for (const m of s.marks || []) { const X = W * (1 - m.age / s.sec); if (X < 0) continue; const now = clamp(1 - (m.age - .05) / .6), yy = wave(clamp(Math.round(X / W * (N - 1)), 0, N - 1)); if (now > 0) { x.globalAlpha = now; x.fillStyle = m.col; x.fillRect(X - 3 * u, 0, 6 * u, by); x.globalAlpha = 1 }
-      for (let r = 0; r < 3; r++) { const k = clamp((m.age - r * .16) / 1.5); if (k <= 0 || k >= 1 || !m.text && r) continue; const rad = (14 + (m.text ? 120 : 34) * (1 - (1 - k) ** 2.4)) * u; x.globalAlpha = (1 - k) ** 1.3; for (const [w, c] of [[8 * u, INK], [3.4 * u, m.col]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.ellipse(X, yy, rad, rad * .42, 0, 0, 7); x.stroke() } x.globalAlpha = 1 } }
-    for (const [w, c] of [[9 * u, INK], [3.4 * u, MIND]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (let i = 0; i < N; i++) x.lineTo(px(i), wave(i)); x.stroke() }
+    for (const m of s.marks || []) { const X = W * (1 - m.age / s.sec); if (X < 0) continue; const now = clamp(1 - (m.age - .05) / .6), yy = wave(clamp(Math.round(X / W * (N - 1)), 0, N - 1)); if (now > 0) { x.globalAlpha = now; x.fillStyle = m.col; neo ? x.fillRect(X - .8 * u, by * .5, 1.6 * u, by * .5) : x.fillRect(X - 3 * u, 0, 6 * u, by); x.globalAlpha = 1 }
+      for (let r = 0; r < 3; r++) { const k = clamp((m.age - r * .16) / 1.5); if (k <= 0 || k >= 1 || !m.text && r) continue; const rad = (14 + (m.text ? 120 : 34) * (1 - (1 - k) ** 2.4)) * u; x.globalAlpha = (1 - k) ** 1.3; for (const [w, c] of neo ? [[1.6 * u, m.col]] : [[8 * u, INK], [3.4 * u, m.col]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.ellipse(X, yy, rad, rad * .42, 0, 0, 7); x.stroke() } x.globalAlpha = 1 } }
+    for (const [w, c] of neo ? [[16 * u, 'rgba(255,75,43,.1)'], [6 * u, 'rgba(255,75,43,.35)'], [1.8 * u, '#ffc3b2']] : [[9 * u, INK], [3.4 * u, MIND]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); for (let i = 0; i < N; i++) x.lineTo(px(i), wave(i)); x.stroke() }
     for (const m of s.marks || []) { const X = W * (1 - m.age / s.sec); if (X < 0) continue; const yy = wave(clamp(Math.round(X / W * (N - 1)), 0, N - 1)), r = (m.text ? 9 : 4.5) * u; x.fillStyle = INK; x.beginPath(); x.arc(X, yy, r + 3 * u, 0, 7); x.fill(); x.fillStyle = m.col; x.beginPath(); x.arc(X, yy, r, 0, 7); x.fill(); if (!m.text) continue; x.font = `${24 * u}px Mono,monospace`; const w = x.measureText(m.text).width + 20 * u, R = this.rows ||= new Map(), key = m.t + m.text; if (!R.has(key)) { const busy = [0, 1, 2].map(q => { let e = 0; for (const { t, ...o } of R.values()) if (o.q == q && t <= m.t) e = Math.max(e, clamp(W * (1 - (m.t - t + m.age) / s.sec), 0, W - o.w) + o.w); return e }), free = busy.findIndex(e => e < W - w - 8 * u); R.set(key, { q: free < 0 ? busy.indexOf(Math.min(...busy)) : free, w, t: m.t }); for (const [k, o] of R) if (m.t - o.t > s.sec * 1.5) R.delete(k) } const Y = by - hgt - 12 * u - R.get(key).q * 40 * u; x.fillStyle = m.col; x.fillRect(X - 1.5 * u, Y, 3 * u, yy - Y - r); chip(m.text, clamp(X, 0, W - w), Y, INK, m.col) }
     // 針先：いま書いている点。鼓動と太鼓でふくらむ
-    { const r = (13 + 12 * s.kick) * u, Y = wave(N - 1); x.fillStyle = INK; x.beginPath(); x.arc(W, Y, r + 5 * u, 0, 7); x.fill(); x.fillStyle = MIND; x.beginPath(); x.arc(W, Y, r, 0, 7); x.fill() }
+    { const r = (13 + 12 * s.kick) * u, Y = wave(N - 1); x.fillStyle = neo ? 'rgba(255,75,43,.25)' : INK; x.beginPath(); x.arc(W, Y, r + (neo ? 14 : 5) * u, 0, 7); x.fill(); x.fillStyle = MIND; x.beginPath(); x.arc(W, Y, r, 0, 7); x.fill() }
     const cw = L + 40 * u + s.tag.length * 14 * u, stp = .06; this.hc += dt; while (this.hc > stp) { this.hc -= stp; this.lowA = (this.lowA ?? .5) * .985 + s.bands[0] * .015; this.hist.push([clamp(.45 + (s.bands[0] - this.lowA) * 2.6) * (s.bands[0] > .02), s.bands[2], s.kick]); if (this.hist.length > s.sec / stp + 2) this.hist.shift() } { const M = this.hist.length, Y = by + hgt + 8 * u; for (let i = 0; i < M; i++) { const X = W * (1 - ((M - 1 - i) * stp + this.hc) / s.sec); if (X < cw) continue; const [b, h, k] = this.hist[i], r = (1.6 + 7.4 * b ** 1.5) * u; x.fillStyle = INK; x.fillRect(X - r - 2 * u, Y - r - 2 * u, 2 * r + 4 * u, 2 * r + 4 * u); x.fillStyle = k > .8 ? MIND : BONE; x.fillRect(X - r, Y - r, 2 * r, 2 * r); if (h > .12) { x.fillStyle = BONE; x.fillRect(X - 1 * u, Y - r - (6 + 26 * h) * u, 2 * u, 22 * h * u) } } }
     chip(s.tag, L, by + hgt + 14 * u, INK, MIND, 22);
     // Vault の一言と、Vault だけが知っていること（種類・日にち・つながりの数）

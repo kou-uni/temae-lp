@@ -1,7 +1,8 @@
 // 音。声と自分で載せた曲のほかは、全部その場で合成する。
 // 流れ：楽器の束 → ジャンルの色 → SCREAM（つまみのギュイーン）→ 皿（scratch.js）→ 天井 → 出口
 import { Reel, PARTS } from './reel.js';
-import { GENRES, Composer } from './music.js';
+import { GENRES, TAPES, Composer } from './music.js';
+import { ADDED } from './genres.js';
 import { makeScratch } from './scratch.js';
 import { BANK, CUES } from './voice.js';
 import { MORE, TAKES } from './sounds.js';
@@ -11,6 +12,7 @@ export const VOICES = { ahh: 'AHH', fresh: 'FRESH', awyeah: 'AW YEAH', ohyeah: '
 // 声の引き出し。short＝合いの手に向く短い声、ALLV＝全部
 export const SHORT = ['AHH', 'FRESH', 'OH YEAH', 'YEAH', 'HEY', 'YO', 'YO, LOW', 'WOOH', "LET'S GO", 'TURN IT UP'], ALLV = [...SHORT, 'AW YEAH', 'DROP THE BASS', 'IN THE MIX', 'WELCOME TO RAVE', 'LOOO', 'CHOIR', 'TO THE MOON', 'ONE SMALL STEP', 'HOUSTON', 'LIFT OFF'];
 // 声の鳴らし方。同じ声でも、毎回ちがう出方をする
+export const CUTS = ['BABY', 'CHIRP', 'FLARE', 'TRANSFORM', 'TEAR', 'SCRIBBLE'];   // こすり方
 export const ARTS = ['STRAIGHT', 'STUTTER', 'CHOPPED', 'LOW', 'HIGH', 'BACKWARDS', 'CHOIR', 'ECHO', 'GATED', 'SUNG', 'BUILD UP', 'ANSWER'];
 const dice = a => a[Math.random() * a.length | 0];
 
@@ -51,9 +53,10 @@ const REAL = { kick: 'KICK', snare: 'RIM_B', hat: 'HAT', open: 'OPEN', rim: 'RIM
 // ジャンルごとに、どの太鼓を前に出すか
 const LOUD = { lofi: { snare: 3.5, ghost: 1, hat: .34, open: .24, rim: 1.2, kick: 1.75 }, hiphop: { kick: 1.08, snare: 1.05 } };
 // ジャンルごとの部屋：残響、やまびこの長さ（16分）、上の開き、音量のならし
-const ROOM = { hiphop: [.13, 3, 15000, .82], jazz: [.3, 2, 15000, 1.6], paranoia: [.16, 3, 17000, .56], ska: [.2, 2, 16000, 1.05], reggae: [.2, 3, 12500, .8], lofi: [.26, 4, 9200, 1.2], origin: [.3, 3, 17000, .62], acid: [.14, 3, 17000, .6], funk: [.07, 3, 14000, 1], deep: [.16, 3, 18000, 1.25] };
+const ROOM = { hiphop: [.13, 3, 15000, .82], jazz: [.3, 2, 15000, 1.6], paranoia: [.16, 3, 17000, .56], lofi: [.26, 4, 9200, 1.2], origin: [.3, 3, 17000, .62], acid: [.14, 3, 17000, .6], funk: [.07, 3, 14000, 1], deep: [.16, 3, 18000, 1.25] };
 
-const WASH = { lofi: .42, jazz: .3, funk: .5, ska: .55, deep: .5 };
+const WASH = { lofi: .42, jazz: .3, funk: .5, deep: .5 };
+for (const g in ADDED) { ROOM[g] = ADDED[g].room; WASH[g] = ADDED[g].wash }
 // 録音の胴鳴りと尾を落として、叩いた瞬間だけを残す
 const parch = (x, sr, [hold, tau, lo, , vol]) => { const a = 1 / (1 + 2 * Math.PI * lo / sr); for (let k = 0; k < 2; k++) { let y = 0, p = 0; for (let i = 0; i < x.length; i++) { const v = x[i]; y = a * (y + v - p); p = v; x[i] = y } } let pk = 1e-6; for (let i = 0; i < x.length; i++) { const t = i / sr - .0015 - hold; if (t > 0) x[i] *= Math.exp(-t / tau); pk = Math.max(pk, Math.abs(x[i])) } for (let i = 0; i < x.length; i++) x[i] *= .85 * vol / pk };
 export class Sound {
@@ -109,6 +112,20 @@ export class Sound {
     const T = this.take(n); if (!T) return 0; let [buf, a, l] = T; if (back) { const k = n + '<'; buf = (this.backs ||= {})[k] ||= (() => { const r = buf.sampleRate, s = buf.getChannelData(0).slice(a * r | 0, (a + l) * r | 0).reverse(), b = this.c.createBuffer(1, s.length, r); b.copyToChannel(s, 0); return b })(); a = 0 }
     len = Math.min(len, l - from); if (len <= .01) return 0; const s = this.c.createBufferSource(), d = len / rate, e = this.hold(t, .003, g, d - .012, .012, out); s.buffer = buf; s.playbackRate.value = rate; s.connect(this.filt('highpass', hp, .6, e)); if (dly) this.send(e, this.dly, dly); if (rv) this.send(e, this.rev, rv); s.start(t, a + from, len + .02); return d }
   // 声を、サイコロで決めた鳴らし方で出す
+  // AI のスクラッチ：手の動き（どこからどこへ、何歩で）から波形を作り、拍にぴったり置く。返り値の v は1秒100点の皿の速さで、画面の皿と絵がこれに合わせて動く
+  cutUp(n = dice(SHORT), art = dice(CUTS), t = this.c?.currentTime + .004, steps = 8, g = .95) {
+    const T = this.c && this.take(n); if (!T) return null; const x = this.cue(n), xr = T[0].sampleRate, R = this.c.sampleRate, st = this.st, N = Math.ceil((steps + 5) * st * R), b = this.c.createBuffer(1, N, R), y = b.getChannelData(0), v = new Float32Array(Math.ceil(N / R * 100) + 1);
+    let a0 = 0, pk = 0; for (const s of x) pk = Math.max(pk, Math.abs(s)); while (a0 < x.length && Math.abs(x[a0]) < pk * .12) a0++; const len = x.length / xr, s0 = a0 / xr, D = Math.min(.3, (len - s0) * .7), M = [];
+    // 1手＝[何歩目, 長さ, どこから, どこへ, つまみの切り方]
+    const mv = { BABY: i => [[i, 1, 0, D * .7, 0], [i + 1, 1, D * .7, 0, 0]], CHIRP: i => [[i, 1, 0, D * .8, 'c'], [i + 1, 1, D * .8, 0, 'o']], FLARE: i => [[i, 1, 0, D, 2], [i + 1, 1, D, 0, 2]], TRANSFORM: i => [[i, 2, i % 4 ? D * 1.3 : 0, i % 4 ? 0 : D * 1.3, 4]], TEAR: i => [[i, 1, 0, D, 0], [i + 1, .5, D, D * .5, 0], [i + 1.5, .5, D * .5, 0, 0]], SCRIBBLE: i => [0, .5, 1, 1.5].map((q, j) => [i + q, .5, j % 2 ? D * .35 : 0, j % 2 ? 0 : D * .35, 0]) };
+    const other = dice(CUTS.filter(c => c != art)); for (let i = 0; i < steps - 2; i += 2) M.push(...mv[steps > 8 && (i >> 2) % 2 ? other : art](i)); M.push([steps - 2, 1, 0, D, 'c'], [steps - 1, 1, D, 0, 0], [steps, 4.5, 0, 0, 'go']);   // 最後に手を離して、声を言い切る
+    let f = 0; for (const [at, l, p0, p1, cut] of M) { const i0 = at * st * R | 0, n1 = Math.min(N - i0, l * st * R | 0); let q0 = p0; for (let i = 0; i < n1; i++) {
+      const u = i / n1, go = cut == 'go', p = go ? i / R : p0 + (p1 - p0) * (1 - Math.cos(Math.PI * u)) / 2, w = (p - q0) * R, k = (s0 + p) * xr, j = k | 0; q0 = p; if (!(i % 64)) v[(i0 + i) / R * 100 | 0] = w;
+      const open = go ? 1 : cut == 'c' ? +(u < .72) : cut == 'o' ? +(u > .28) : cut ? +((u * (cut + (cut == 4 ? 0 : 1)) % 1) < .72) : 1; f += (open * Math.min(1, Math.abs(w) * 1.6) - f) * .02;
+      y[i0 + i] = j + 1 < x.length ? Math.tanh(((x[j] + (x[j + 1] - x[j]) * (k - j)) / pk + (go ? 0 : (Math.random() * 2 - 1) * .03)) * 1.3) * f : 0 } }
+    const s = this.c.createBufferSource(), e = this.G(g * .8), h = this.filt('highpass', 150, .7, e); s.buffer = b; s.connect(h); e.connect(this.b.fx); this.send(e, this.dly, .16); this.send(e, this.rev, .1); s.start(t);
+    this.q.push({ t, p: 'shot', v: 'voice', g: 1, say: n, art, loud: true }); return { n, art: steps > 8 ? art + ' ' + other : art, t, v, end: t + (steps + 1) * st, stop: () => { const c = this.c.currentTime; e.gain.setTargetAtTime(0, c, .008); s.stop(c + .06) } };
+  }
   speak(n = dice(SHORT), art = dice(ARTS), t = this.c?.currentTime + .004, out = this.b?.fx, g = .8) {
     const T = this.c && this.take(n); if (!T) return null; const L = T[2], st = this.st, o = { out, g, dly: .22, rv: .15 }, B = (x, p = {}) => this.bit(n, t + x, { ...o, ...p }), c = this.comp.at(this.bar % 4, 0), up = i => { const m = ((c.tones[i % c.tones.length] - c.r + 12) % 12) + 12 * (i / c.tones.length | 0); return 2 ** ((m > 9 ? m - 12 : m) / 12) };
     if (L > 1.3 && ['STUTTER', 'BUILD UP', 'SUNG', 'CHOIR'].includes(art)) art = dice(['ECHO', 'LOW', 'GATED', 'CHOPPED']);
@@ -148,12 +165,13 @@ export class Sound {
     this.loud(); if (!this.c) { const p = this.init(); this.c.resume().catch(() => { }); await p } await this.c.resume(); if (this.running) return; this.running = true; this.next = this.c.currentTime + .08; this.set('volume', this.v.volume);
     if (!this.clock) { const beat = () => this.running && this.pump(); try { this.clock = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)']))); this.clock.onmessage = beat; this.clock.onerror = () => { setInterval(beat, 25) } } catch { this.clock = setInterval(beat, 25) } } this.pump();
   }
-  stop() { if (!this.running) return; this.running = false; if (this.hush) { this.hush.pause(); this.hush = null } this.master.gain.setTargetAtTime(0, this.c.currentTime, .06); this.reel?.halt(this.c.currentTime + .15, .05) }
+  stop() { if (!this.running) return; this.running = false; if (this.hush) { this.hush.pause(); this.hush = null } this.master.gain.setTargetAtTime(0, this.c.currentTime, .06); this.hush1(this.c.currentTime + .15, .05) }
   pump() { const ahead = document.hidden ? .6 : .12, now = this.c.currentTime; if (this.next < now - .3) this.next = now + .05; while (this.next < now + ahead) this.tick() }
   atBar(f) { this.todo.push(f) }
   // ── 録音の曲（DEEP）。次に入る8小節が届くのを待つ。遅ければ待たずに始め、届くまでは文法の音で弾く
-  ready(g) { if (!GENRES[g].tape || !this.c) return null; return Promise.race([this.roll().load(this.comp.g == g ? this.comp.pos >> 3 : this.comp.gate), new Promise(r => setTimeout(r, 5000))]) }
-  roll() { if (this.reel) return this.reel; this.reel = new Reel(this.c, this.youG); this.tape2 = this.G(0); this.reel.gate.drums.connect(this.tape2).connect(this.dly); return this.reel }
+  ready(g) { if (!GENRES[g].tape || !this.c) return null; return Promise.race([this.roll(g).load(this.comp.g == g ? this.comp.pos >> 3 : this.comp.gateOf(g)), new Promise(r => setTimeout(r, 5000))]) }
+  roll(g = this.g) { const R = this.reels ||= {}; if (R[g]) return R[g]; if (!this.tape2) { this.tape2 = this.G(0); this.tape2.connect(this.dly) } R[g] = new Reel(this.c, this.youG, TAPES[g], g); R[g].gate.drums.connect(this.tape2); return R[g] }
+  hush1(t, r, but) { for (const g in this.reels) if (g != but) this.reels[g].halt(t, r) }   // but 以外の録音を止める
   // いま録音で鳴らすパートを決めて、録音を1歩進める。録音にできないこと（半分の速さ・借りた部品・弾き直し）は文法の音に渡す
   spin(t, st, k) {
     const M = this.comp, R = this.roll(), b = this.bar, i = M.pos >> 3, on = {}; if (this.poor && k) { R.load(i); return null }
@@ -174,14 +192,14 @@ export class Sound {
       const s = this.songs[0]; if (s) { for (const e of s.ev) if (e.b == s.at) this.evs = this.evs.concat({ p: 'vault', v: 'vault', k: e.k, g: s.loud ? 1.15 : .7, n: e.n, l: e.l, hex: e.hex, i: e.i, note: s.note, loud: s.loud, old: s.old || 0, ghost: e.ghost }); if (++s.at >= s.bars) this.songs.shift() }
     }
     if (F && !k && er > .3 * this.st) { const n = Math.min(15, Math.round(er / this.st)); this.step += n; k += n; er -= n * this.st }
-    if (!F) this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath * (M.G.tape ? .3 : 1)) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t); let on = null; if (M.G.tape) { shift = 12 * Math.log2(this.bpm / M.G.bpm); on = this.spin(t, st, k) } else { shift = 0; this.poor = false; this.reel?.halt(t) }
+    if (!F) this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath * (M.G.tape ? .3 : 1)) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t); let on = null; this.hush1(t, .005, M.G.tape && this.g); if (M.G.tape) { shift = 12 * Math.log2(this.bpm / M.G.bpm); on = this.spin(t, st, k) } else { shift = 0; this.poor = false }
     if (this.heartUntil >= this.bar) { if (k % 8 == 0) this.heart(t); if (k == 0) this.riser(t, st * 16) }
     else { for (const e of this.evs) if ((e.k | 0) == k && this.on(e)) if (on?.[e.p] && !e.front) this.mime(e, t + (e.k - k) * st, st); else if (!on || !(e.p in this.you) || e.front || this.byHand(e.p)) this.play(e, t + (e.k - k) * st + (M.late(e, st) || 0), st); this.extras(k, t, st) }
     this.step++; this.next += st - (F && Math.abs(er) < .5 * st ? clamp(er * .2, -.01, .01) : 0);
   }
   on(e) { const p = e.p; if (p == 'vault' || e.front) return true; if (this.solo >= this.bar && ['keys', 'lead', 'horns', 'strings'].includes(p)) return false; const thin = this.thin >= this.bar; if (p in this.ai) return this.ai[p] && !thin || this.hot >= this.bar && p != 'voice'; if (this.mute >= this.bar && (p == 'drums' || p == 'bass')) return false; if (p == 'drums' && this.cut) return false; return this.you[p] && !(thin && (p == 'keys' || p == 'lead')) }
   // ジャンルの色を替える
-  look(tc = .4) { const t = this.c.currentTime, G = GENRES[this.g], [rv, d, top, lv] = ROOM[this.g], to = (p, v) => tc ? p.setTargetAtTime(v, t, tc) : p.setValueAtTime(v, t); to(this.revG.gain, rv * 1.5); to(this.dly.delayTime, d * 15 / (this.guide?.()?.bpm || G.bpm * this.pitch)); to(this.tone.frequency, top); to(this.wowG.gain, G.wow ? .0011 : 0); to(this.pre.gain, .8 * lv); to(this.dust.gain, { lofi: .09, hiphop: .015, reggae: .03, funk: .05, jazz: .03 }[this.g] || 0); this.kit(this.g) }
+  look(tc = .4) { const t = this.c.currentTime, G = GENRES[this.g], [rv, d, top, lv] = ROOM[this.g], to = (p, v) => tc ? p.setTargetAtTime(v, t, tc) : p.setValueAtTime(v, t); to(this.revG.gain, rv * 1.5); to(this.dly.delayTime, d * 15 / (this.guide?.()?.bpm || G.bpm * this.pitch)); to(this.tone.frequency, top); to(this.wowG.gain, G.wow ? .0011 : 0); to(this.pre.gain, .8 * lv); to(this.dust.gain, { lofi: .09, hiphop: .015, funk: .05, jazz: .03 }[this.g] || 0); this.kit(this.g) }
   go(g) { this.comp.go(g); if (GENRES[g].tape && !this.guide?.()) this.bpm = GENRES[g].bpm * this.pitch; this.kit(g); this.look() }
   // ── つまみ（0..1）
   set(name, v) {
@@ -223,7 +241,7 @@ export class Sound {
       const LK = GENRES[this.comp.src.drums || G].kit == 'dust', v = LK && this.isReal && e.v == 'snare' && g <= .7 ? 'ghost' : e.v, x = this.hit(v, t, g * (LOUD[G]?.[v] || 1), B.drums, e.v == 'tom' && n != null ? hz(n) / hz(45) : 1 + rnd() * .012);
       if (e.v == 'kick') { this.kickAt = t; const D = GENRES[G].duck; for (const k of [this.duck, this.duck2]) { k.gain.cancelScheduledValues(t); k.gain.setValueAtTime(1 - D, t); k.gain.linearRampToValueAtTime(1, t + Math.min(.32, st * 3)) } }
       if (LK && e.v == 'snare' && g > .7) for (const k of [this.duck, this.duck2]) { k.gain.cancelScheduledValues(t); k.gain.setValueAtTime(.7, t); k.gain.setValueAtTime(.7, t + .04); k.gain.linearRampToValueAtTime(1, t + .2) } // 「かっ」の間だけ、和音と歌が半歩さがる
-      if (['snare', 'rim', 'clap'].includes(e.v)) { const wet = LK && this.isReal && this.dry && v != 'ghost' ? this.dry[3] : .22; if (wet) this.send(x, this.rev, wet); if (W || G == 'reggae' && Math.random() < .28) this.send(x, this.dly, .85) } else if (W && e.v == 'open') this.send(x, this.dly, .5); return;
+      if (['snare', 'rim', 'clap'].includes(e.v)) { const wet = LK && this.isReal && this.dry && v != 'ghost' ? this.dry[3] : .22; if (wet) this.send(x, this.rev, wet); if (W) this.send(x, this.dly, .85) } else if (W && e.v == 'open') this.send(x, this.dly, .5); return;
     }
     if (e.p == 'bass') return this.bass(e.v, t, this.solo >= this.bar ? (x => x < 28 ? x + 12 : x)(24 + this.comp.root()) : n, g, d, B.bass, this.solo >= this.bar ? {} : e);
     if (e.p == 'keys') { if (this.own && !(this.step % 32 < 4)) return this.slice(t, d, g, e.k); return this.keys(e.v, t, n, g, d, B.keys) }
@@ -337,6 +355,8 @@ export class Sound {
     if (id == 'water') this.water(t, .95); if (id == 'thunder') this.thunder(t);
     if (id == 'sub808') { const e = this.env(t, .004, 1, 1.9, o), w = this.c.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) c[i] = Math.tanh((i / 128 - 1) * 2.2) * .8; w.curve = c; w.connect(e); const f = hz(24 + (this.comp.root() + 4) % 12 + 4), s = this.osc('sine', 120, t, 2, w); s.frequency.exponentialRampToValueAtTime(f, t + .09) }
     if (id == 'orch') { const r = 48 + this.comp.root(); const e = this.env(t, .004, .2, .55, o), l = this.filt('lowpass', 5200, 1, e); this.sweep(l, t, 7000, 3000, .5, 700); this.send(e, this.rev, .9); for (const oc of [-12, 0, 12]) for (const n of [0, 3, 7]) for (const c of [-9, 8]) this.osc('sawtooth', hz(r + oc + n), t, .6, l, c); this.nz(t, .12, .2, 'bandpass', 2200, .6, o) }
+    // BLEEP：いまの和音を、丸い電子の音が16分で駆け上がって、こだまへ消える
+    if (id == 'bleep') { const v = this.comp.at(Math.max(0, this.bar) % 4, this.step % 16).v, s2 = this.st, up = [...v, ...v.map(n => n + 12), v[0] + 24]; [...up, up.at(-2), up.at(-1)].forEach((n, i) => { const x = t + i * s2, e = this.env(x, .002, .13, s2 * 1.5, o); this.osc('triangle', hz(n + 12), x, s2 * 1.6, this.filt('lowpass', 3200, 1, e)); this.send(e, this.dly, .5) }) }
     if (id == 'laser') { const e = this.env(t, .002, .22, .2, o), s = this.osc('sawtooth', 3000, t, .24, this.filt('lowpass', 6000, 3, e)); s.frequency.exponentialRampToValueAtTime(120, t + .18); this.send(e, this.dly, .7) }
   }
   // 押している間だけのもの
@@ -345,6 +365,12 @@ export class Sound {
     if (/^st\d/.test(id)) this.tape({ loop: 16 / +id.slice(2) * st }); if (id == 'brake') this.tape({ brake: 1 }); if (id == 'trans') this.tape({ gate: 1 / (st * 2) }); if (id == 'cut') this.cut = true;
     if (id == 'siren') { const e = this.G(0); e.gain.setTargetAtTime(.2, t, .02); e.connect(this.b.fx); this.send(e, this.dly, .8); const o = this.c.createOscillator(), l = this.c.createOscillator(), a = this.G(300); o.type = 'square'; o.frequency.value = 620; l.frequency.setValueAtTime(2, t); l.frequency.linearRampToValueAtTime(6, t + 2.5); l.connect(a).connect(o.frequency); o.connect(this.filt('lowpass', 2400, 2, e)); o.start(); l.start(); this.held[id] = () => { const x = this.c.currentTime; e.gain.setTargetAtTime(0, x, .03); o.stop(x + .3); l.stop(x + .3) } }
     if (id == 'rain' && this.shower) { this.shower.gain.setTargetAtTime(1.9, t, .35); for (let i = 0, x = 0; i < 9; i++, x += .3 / (1 + i * .35)) this.plip(t + x, .35 + .3 * Math.random(), this.b.fx) } // 降り始めの数滴のあとに、雨が来る
+    // NEEDLE：押している間、拍の升目にぴったり乗った針の音を、左右に散らして鳴らす
+    if (id == 'needle') {
+      const R = this.c.sampleRate, n = Math.round(16 * st * R), b = this.c.createBuffer(2, n, R), F = [1900, 2500, 3100, 3700, 4300];
+      for (let i = 0; i < 32; i++) { const roll = i > 27; if (!roll && (i * 5) % 13 > 7) continue; for (let r = 0; r < (roll ? 2 : 1); r++) { const at = Math.round((i + r / 2) * st / 2 * R), f = F[(i * 3 + r) % 5], pan = Math.sin(i * 2.4), g = .13 + .09 * (i % 4 == 0); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), a = g * Math.sqrt(.5 + (c ? .5 : -.5) * pan); for (let j = 0; j < R * .012; j++) d[(at + j) % n] += a * Math.exp(-j / R / .0035) * (Math.sin(6.2832 * f * j / R) + .12 * (Math.random() * 2 - 1)) } } }
+      const s = this.c.createBufferSource(), e = this.G(1); s.buffer = b; s.loop = true; s.connect(e).connect(this.b.fx); this.send(e, this.dly, .18); const at = Math.max(t, this.next); s.start(at, (this.step % 16) * st % b.duration); this.held[id] = () => { const x = this.c.currentTime; e.gain.setTargetAtTime(0, x, .012); s.stop(Math.max(x, at) + .1) }
+    }
     if (id == 'echoout') { this.throw.gain.setTargetAtTime(1, t, .01); this.fb.gain.setTargetAtTime(.82, t, .01); this.pre0.gain.value = 0; this.youG.gain.setTargetAtTime(0, t + st, .02); this.aiG.gain.setTargetAtTime(0, t + st, .02) }
     this.q.push({ t, p: 'shot', v: id, g: 1 });
   }
