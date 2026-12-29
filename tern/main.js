@@ -1,12 +1,12 @@
 /*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 舞台。手（DJ 台・指・鍵盤）、AI、脳波、部屋、Vault の5つをつなぎ、音と絵へ渡す。
 // ?sec=5 で録画の長さ、window.__dj は試験の入口。
-import { Sound, VOICES, SHORT, ALLV, ARTS, CUTS } from './audio.js';
-import { GENRES, ORDER } from './music.js';
-import { WAYS, SUITS } from './ways.js';
-import { ADDED } from './genres.js';
-import { Visual, WORLDS, LOOKS, FLOCK } from './vj.js';
-import { Deck, FN, OWNER, isPad } from './deck.js';
+import { Sound, VOICES, SHORT, ALLV, ARTS, CUTS } from './audio.js?v=e5cf404baa';
+import { GENRES, ORDER } from './music.js?v=e5cf404baa';
+import { WAYS, SUITS } from './ways.js?v=e5cf404baa';
+import { ADDED } from './genres.js?v=e5cf404baa';
+import { Visual, WORLDS, LOOKS, FLOCK } from './vj.js?v=e5cf404baa';
+import { Deck, FN, OWNER, isPad } from './deck.js?v=e5cf404baa';
 const $ = i => document.getElementById(i), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pick = a => a[Math.random() * a.length | 0], now = () => performance.now();
 const S = new Sound(), V = new Visual($('stage')), still = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matchMedia('(max-width:760px)');
 const later = (t, f) => setTimeout(f, Math.max(0, (t - S.c.currentTime) * 1000)), C = { bone: '#F4EAD8', ai: OWNER.AI, mind: OWNER.MIND, nature: OWNER.NATURE, vault: OWNER.VAULT, stage: OWNER.STAGE };
@@ -238,7 +238,7 @@ function twoUI() {
   const B = two.beat, w = two.st != 'on'; $('t-n').textContent = two.st == 'listen' ? 'FINDING THE BEAT' : w ? 'WAITING FOR SOUND' : `${Math.round(B.bpm)} BPM${two.key ? '  ' + two.key.name : ''}`; $('t-s').textContent = two.st == 'listen' ? 'About six seconds' : w ? 'Press play in that tab' : 'Heard only in this room. Not in films or streams.';
   $('t-sync').setAttribute('aria-pressed', two.sync); $('t-in').setAttribute('aria-pressed', two.in); $('t-in').firstChild.textContent = two.in ? 'IN ' : 'OUT '; paint()
 }
-const loadTwo = () => import('./two.js').then(m => { two = new m.Two(S, t => msg(t, 7000), twoUI); $('l-two').hidden = $('l-yt').hidden = false }).catch(() => { });
+const loadTwo = () => import('./two.js?v=e5cf404baa').then(m => { two = new m.Two(S, t => msg(t, 7000), twoUI); $('l-two').hidden = $('l-yt').hidden = false }).catch(() => { });
 $('two').onclick = e => { const f = e.target.closest('button')?.dataset.t; if (f) { const t = two?.act(f); if (t) tell(t) } };
 
 // ── 皿：いちばん新しい60ミリ秒の動きを、レコードの速さに直す。手を止めれば止まり、離せば戻る
@@ -382,5 +382,5 @@ for (let i = 0; i < BUF; i++) fake(); for (let i = 0; i < 12; i++) bands(); pads
 const home = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // よその人のページでは、台を使う許可を開いた瞬間に求めない
 if (home) deck.open(); else { $('port').lastElementChild.textContent = 'CONNECT A DECK'; $('port').onclick = () => deck.port || deck.open() }
 if (home) try { const h = await (await fetch('health')).json(); server = h.app == 'brain-dj' && h.v >= 2; if (server) { loadTwo(); const ai = async h => { $('w-ai').textContent = h.dj && h.laya ? 'DJ model and Laya' : h.dj ? 'DJ model' : 'Waking up'; if (!(h.dj && h.laya) && ai.n++ < 20) setTimeout(async () => { try { ai(await (await fetch('health')).json()) } catch { } }, 2000); else if (!h.dj) $('w-ai').textContent = 'House rules' }; ai.n = 0; ai(h); if (h.vault) { $('w-vb').hidden = false; $('w-vault').textContent = `${h.vault} notes, locked`; sky(await (await fetch('map')).json()) } const room = async () => { try { const r = await (await fetch('room')).json(); if (r.temp != null && r.age < 7200) { S.air = r; const t = `${r.temp.toFixed(1)}°C  ${Math.round(r.hum)}%`; $('w-room').textContent = t; document.querySelector('.fd[data-f=nature] span+span').textContent = t } } catch { } }; room(); setInterval(room, 60000) } } catch { }
-if (server) { $('golive').hidden = false; airLook() } if (!server) { try { table = await (await fetch('plans.json')).json(); $('w-ai').textContent = 'Plans by our DJ model' } catch { } $('rec').hidden = true; $('todeck').hidden = !home; $('lead').innerHTML = 'You, an AI, a simulated brain and the wind.<br>One record, never the same twice.'; $('finet').hidden = home } if (!stars) sky(fakeSky());
+if (server) { $('golive').hidden = false; airLook() } if (!server) { try { table = await (await fetch('plans.json?v=e5cf404baa')).json(); $('w-ai').textContent = 'Plans by our DJ model' } catch { } $('rec').hidden = true; $('todeck').hidden = !home; $('lead').innerHTML = 'You, an AI, a simulated brain and the wind.<br>One record, never the same twice.'; $('finet').hidden = home } if (!stars) sky(fakeSky());
 window.__dj = { get two() { return two }, get since() { return [aired - spokeAt, gap()] }, wait(s) { aired += s }, clutch, tune, grip, voice, hook, setLook, get want() { return want }, get lookN() { return lookN }, S, V, A, brain, deck, act, knob, marks: () => marks, get heat() { return heat }, set heat(v) { heat = v }, get live() { return live }, get air() { return air }, airOn, airOff, get server() { return server }, spell, jog, ask, peak, get song() { return songOn }, get said() { return told[0] } };

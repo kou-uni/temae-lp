@@ -2,8 +2,8 @@
 // 絵。10の世界 × 3つの器（地平・トンネル・惑星）× ジャンルの色。まんなかで回る円盤がレコード。
 // 段取り：① 荒い升目で形を光線で探し、色の境目・線・明るさ・奥行きを「値のまま」書く → ② 実寸で印刷の版のように塗る
 //        → ③ Vault の点と線を重ねる → ④ つまみや皿の効き（鏡・裂け・升目・残像）→ ⑤ 文字
-import { Flock } from './flock.js';
-import { ADDED } from './genres.js';
+import { Flock } from './flock.js?v=e5cf404baa';
+import { ADDED } from './genres.js?v=e5cf404baa';
 export const WORLDS = ['DUNE', 'VEIN', 'TIDE', 'RINGS', 'STRATA', 'SEED', 'MEMORY', 'MERCURY', 'DISTRICT', 'TORN'], SHAPES = ['LAND', 'TUNNEL', 'PLANET'];
 // 地・主・副・空・墨
 export const PAL = {
