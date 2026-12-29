@@ -76,7 +76,7 @@ export const FN = {
   melody: ['MELODIC', 'push', 'YOU', 'The tune sings all the way through, with a second voice.'],
   spell: ['CAST', 'push', 'VAULT', 'Encrypt a line from here and sing it.'],
   peak: ['PEAK', 'push', 'MIND', 'Go straight to the heartbeat.'],
-  genre: ['NEXT GENRE', 'push', 'STAGE', 'Hip hop, jazz, paranoia, ska, reggae, lo-fi, origin, acid, funk.'], world: ['NEXT WORLD', 'push', 'STAGE', 'Change the landscape.'], look: ['NEXT LOOK', 'push', 'STAGE', 'Change how the picture is printed.'],
+  genre: ['NEXT GENRE', 'push', 'STAGE', 'Hip hop, jazz, paranoia, ska, reggae, lo-fi, origin, acid, funk, deep.'], world: ['NEXT WORLD', 'push', 'STAGE', 'Change the landscape.'], look: ['NEXT LOOK', 'push', 'STAGE', 'Change how the picture is printed.'],
   mirror: ['MIRROR', 'push', 'STAGE', 'Hold to fold the picture.', 1], blocks: ['BLOCKS', 'push', 'STAGE', 'Hold to break it into tiles.', 1], invert: ['NEGATIVE', 'push', 'STAGE', 'Hold to flip light and dark.', 1], zoom: ['DIVE', 'push', 'STAGE', 'Hold to fall into it.', 1],
   rec: ['RECORD', 'push', 'STAGE', 'Start or stop the film.'],
   // 2台目のデッキ（別のタブの曲）が載っているときの働き

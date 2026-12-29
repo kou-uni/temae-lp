@@ -38,6 +38,10 @@ export const GENRES = {
   funk: { name: 'FUNK', bpm: 97, key: 4, sw16: .545, scale: DOR, kit: 'dry', bass: 'slap', keys: 'clav', lead: 'wah', duck: 0, off: { snare: 9, hat: -3, rim: 9 },
     chords: [[0, 'm9', 0, 0, 1, 2, 3], [5, 'd13', 0, 0, 2], [1, 'd9', 0, 0], [10, 'd9', 0, 0, 4], [7, 'alt', 0]], from: [0, 1], per: 1, loop: .8,
     drums: [{ kick: '9009000000900100', snare: '0000900203029003', hat: '9595959595959595', open: '0000000000000050' }, { kick: '9000003000920000', snare: '0020900103009020', hat: '9090939090909390' }, { kick: '9010000900900300', snare: '0000902003020090', hat: '9393939393939390' }, { kick: '9000000000900000', snare: '0203002030020300', rim: '0000900000009000', hat: '9000900090009000' }] },
+  // 作業に潜る deep house。本人が選んだ「DEEP 122」の録音を reel.js が回す。下の文法は、録音が来るまでの代役と、他のジャンルへの部品の貸し出し用
+  deep: { name: 'DEEP', bpm: 122, key: 5, tape: 1, sw16: .53, scale: MIN, kit: 'machine', bass: 'house', keys: 'stab', lead: 'felt', duck: .5, off: {},
+    chords: [[0, 'm9', 1], [8, 'M9', 2], [5, 'm9', 3], [10, 'd9', 0]], from: [0, 2], per: 1, loop: 0,
+    drums: [{ kick: '9000900090009000', clap: '0000900000009000', open: '0090009000900090', hat: '5605560556055605' }, { kick: '9000900090009000', clap: '0000900000009000', open: '0090009000900090', conga: '0003003000300302' }] },
 };
 export const ORDER = Object.keys(GENRES);
 
@@ -48,6 +52,9 @@ const SLAP = ['T..gP..T..TgP.A.', 'T.gT..P...T.FgP.', 'T...gTP.g.T..PA.', 'T....
 // 低音の節（2小節で1つ）。上の太鼓の型と、同じ番号どうしで組む。R 根音、3 5 6 7 8 は和音からの高さ、A＝次の根音へ寄る、-＝のばす、.＝休み
 const LINE = { moog: [['R---..R-8-R-..7-', 'R---..R-5-7-8-A-'], ['R-R-..8-..R-7-R-', 'R-R-..8-5-..7-A-'], ['R-----R-8---7-5-', 'R-----R-..5-7-A-'], ['R-..R-..R-..R-8-', 'R-..R-..7-..5-A-']],
   roots: [['..R-R-..3-5-..5-', '..R-R-..6-5-3-A-'], ['R-..R-3-5---..3-', 'R-..5-6-5---..A-'], ['R---..5-6-5-3-..', 'R---..3-5-8-..A-'], ['R-R-..R-5-..3-R-', 'R-R-..5-6-..5-A-']] };
+LINE.house = [['..RR..R-..R8..R-', '..RR..R-..R8..5-']];
+// DEEP の録音の中身（compose/deep.py と同じ）。1文字＝8小節：C 低くつぶやく、A 主題、B 高く上がる、- 旋律なし。旋律は [頭からの16分, 高さ, 長さ] を2小節ずつ
+export const TAPE = {"bpm":122,"bars":176,"form":"-CCAABCABBCAABCABBACC-","doors":[2,6,14],"ch":[{"r":5,"q":"m9","tones":[5,8,0,3,7],"v":[56,60,63,67]},{"r":1,"q":"M9","tones":[1,8,0,3,5],"v":[56,60,63,65]},{"r":10,"q":"m9","tones":[10,8,0,1,5],"v":[56,60,61,65]},{"r":3,"q":"d9","tones":[3,7,10,1,5],"v":[55,58,61,65]}],"dom":{"r":0,"q":"d7","tones":[0,10,1,4,7],"v":[58,61,64,67]},"mel":{"A":[[[4,72,2],[6,75,2],[8,79,5],[14,77,2],[16,75,3],[19,72,6]],[[4,72,2],[6,75,2],[8,80,5],[14,79,2],[16,75,6],[24,77,3]],[[0,77,3],[3,80,3],[6,84,7],[14,82,2],[16,80,3],[19,77,6]],[[2,79,2],[4,77,2],[6,73,5],[14,75,2],[16,77,3],[19,79,3],[22,70,6]]],"B":[[[0,84,6],[7,82,2],[10,79,6],[18,75,2],[20,77,2],[22,79,8]],[[0,80,6],[7,79,2],[10,75,6],[18,72,2],[20,75,2],[22,77,8]],[[0,73,3],[3,77,3],[6,80,3],[9,82,3],[12,84,8],[22,85,3],[25,84,5]],[[0,82,4],[5,79,3],[9,76,3],[13,73,6],[20,70,2],[22,73,2],[24,76,6]]],"C":[[[6,60,2],[8,63,2],[10,67,5],[22,65,2],[24,63,5]],[[6,60,2],[8,63,2],[10,68,6]],[[6,61,2],[8,65,2],[10,68,3],[13,72,6],[24,70,5]],[[6,67,2],[8,65,2],[10,61,7]]]}};
 // ミュートしたギターの刻み。[段, 和音の何番め]
 const PLUCK = [[[2, 0], [3, 1], [6, 2], [10, 0], [11, 1], [14, 2]], [[3, 2], [6, 1], [7, 0], [11, 2], [14, 1]], [[2, 1], [6, 1], [7, 2], [10, 1], [14, 0], [15, 1]], [[6, 0], [7, 1], [10, 2], [14, 1]]];
 // 歌い方。sc＝節に使う音、lo＝まん中の高さ、a＝言いかけの刻み、b＝のばして待つ所、by＝8小節ごとの役（S 歌う、R 黙って最後だけ返す、I そのジャンルの弾き方、B 両方）、ooh＝合いの手のコーラス
@@ -60,18 +67,23 @@ const MP = [0, 2, 4, 7, 9], SONG = {
   lofi: { v: 'felt', sc: MP, lo: 74, by: 'SRSI', a: [[0, 3, 6, 10], [2, 6, 7, 10], [0, 2, 6, 11], [2, 3, 6, 8]], b: [[0, 6], [2, 8], [0]] },
   origin: { v: 'bell', sc: DOR, lo: 76, by: 'SRSI', a: [[0, 3, 6, 10], [0, 6, 8, 11, 14], [2, 6, 8, 12]], b: [[0, 6], [0], [2, 8]] },
   acid: { v: 'twin', sc: ACI, lo: 67, by: 'IIII', a: [[0, 3, 6, 8, 11], [0, 2, 6, 10]], b: [[0, 6], [2]] },
+  deep: { v: 'felt', sc: MIN, lo: 74, by: 'SSSS', a: [[4, 6, 8, 14], [0, 3, 6]], b: [[0, 3], [0, 6]] },
   funk: { v: 'wah', sc: PEN, lo: 67, by: 'IIII', a: [[0, 3, 6, 7], [2, 3, 6, 10]], b: [[0], [2, 6]] },
 };
 const CELLS = [[0, 4, 6, 8], [0, 3, 6, 12], [2, 4, 8, 10, 12], [0, 6, 8, 14], [0, 2, 4, 8], [4, 6, 10, 12], [0, 8, 10], [0, 3, 6, 8, 11], [6, 8, 12], [0, 4, 8, 11, 14]];
 const pc = n => ((n % 12) + 12) % 12, VO = ['AHH', 'FRESH', 'OH YEAH', 'YEAH', 'HEY', 'YO', 'YO, LOW', 'WOOH', "LET'S GO", 'TURN IT UP', 'AW YEAH', 'IN THE MIX', 'LOOO', 'CHOIR'];
 
 export class Composer {
-  constructor(rand = Math.random) { this.r = rand; this.acc = .35; this.dens = .5; this.swing = .5; this.bend = 0; this.src = {}; this.lift = 0; this.melodic = false; this.go('hiphop') }
+  constructor(rand = Math.random) { this.r = rand; this.acc = .35; this.dens = .5; this.swing = .5; this.bend = 0; this.src = {}; this.lift = 0; this.melodic = false; this.pos = 0; this.bi = 0; this.door = 0; this.go('hiphop') }
   pick(a) { return a[Math.min(a.length - 1, Math.floor(this.r() * a.length))] }
   get G() { return GENRES[this.g] }
   of(part) { return GENRES[this.src[part] || this.g] }  // 他のジャンルから借りている部品
-  go(g) { this.g = g; this.src = {}; this.prev = null; this.newSong(); this.write() }
-  root() { return pc(this.G.key + this.lift) }
+  go(g) { this.g = g; this.src = {}; this.prev = null; if (this.G.tape) { this.pos = this.gate * 8; this.door++; this.bi = 0; this.fresh = true } this.newSong(); this.write() }
+  root() { return pc(this.G.key + (this.G.tape ? 0 : this.lift)) }  // 録音は移調できない
+  get gate() { return TAPE.doors[this.door % TAPE.doors.length] }   // 次に DEEP へ入る所（何番めの8小節か）
+  tapeAt(p) { p = (p % TAPE.bars + TAPE.bars) % TAPE.bars; return TAPE.form[p >> 3] == 'B' && p % 8 > 5 ? TAPE.dom : TAPE.ch[p % 8 >> 1] }
+  // 録音の旋律を、譜面として返す（弾き直す時と、絵のため）
+  tapeLead(F = TAPE.form[this.pos >> 3]) { const h = this.pos % 2, L = TAPE.mel[F]; return L ? L[this.pos % 8 >> 1].filter(x => x[0] >> 4 == h).map(([k, n, l]) => ({ p: 'lead', v: 'felt', k: k % 16, g: k % 4 ? .8 : .95, n, l, sung: 1 })) : [] }
 
   // ── 1曲＝8小節の段が4つ（A A B A）。A に戻るたびに、同じ節と同じ和音が帰ってくる。終わったら、和音も節も新しい曲にする
   newSong() { this.sec = 0; this.uses = 0; this.part = [0, 1].map(i => this.section(this.G.from[i])) }
@@ -85,11 +97,11 @@ export class Composer {
 
   // ── 4小節を書く（和音と節は段が持っている。太鼓・伴奏・合いの手は、書くたびに変わる）
   write() {
-    const G = this.G, P = this.P; this.ch = P.seq.map(i => { const [d, q] = G.chords[i], r = pc(this.root() + d); return { r, q, tones: Q[q].map(x => pc(r + x)), v: this.voice(r, q) } });
+    const G = this.G, P = this.P; if (!G.tape) this.ch = P.seq.map(i => { const [d, q] = G.chords[i], r = pc(this.root() + d); return { r, q, tones: Q[q].map(x => pc(r + x)), v: this.voice(r, q) } });
     const D = this.of('drums').drums, K = this.of('keys').keys; this.dr = D[P.n % D.length]; this.co = this.pick(COMP[K] || [[0]]); this.cell = this.pick(CELLS); this.cell2 = this.pick(CELLS);
     this.peg = P.peg; this.hornR = this.pick([[0, 3], [6, 8], [0, 3, 6], [10, 12, 14], [14], [4, 7, 12]]); this.eu = [3 + Math.floor(this.r() * 5), Math.floor(this.r() * 16), Math.floor(this.r() * 3)];
     this.vo = this.pick([[0], [0, 8], [6, 8], [12, 14], [0, 3, 6], [14]]); this.voN = this.pick(VO); this.voA = this.r() < .55 ? this.pick(['STUTTER', 'CHOPPED', 'SUNG', 'CHOIR', 'HIGH', 'LOW', 'ECHO']) : '';
-    this.lastBass = 36 + this.ch[0].r % 12; this.lastLead = 72; this.motif = null; this.riff = null; this.line303(); this.sl = this.pick(SLAP); this.song = [0, 1].map(e => this.sung(P.tune, e)); this.bars = [0, 1, 2, 3].map(i => this.bar(i));
+    this.lastBass = 36 + this.at(this.bi, 0).r % 12; this.lastLead = 72; this.motif = null; this.riff = null; this.line303(); this.sl = this.pick(SLAP); this.song = [0, 1].map(e => this.sung(P.tune, e)); this.bars = [0, 1, 2, 3].map(i => this.bar(i));
   }
   // ACID の節：16個の升目に、音・高さ・強さ・滑り。毎回書き直さず、1〜3升だけ替える。だから、気づくと違う曲になっている
   line303() {
@@ -102,7 +114,7 @@ export class Composer {
     for (let inv = 0; inv < t.length; inv++) for (const o of [48, 60]) { const v = []; let last = o - 1; for (let i = 0; i < t.length; i++) { let n = o + pc(r + t[(i + inv) % t.length]); while (n <= last) n += 12; v.push(n); last = n } const s = v.reduce((a, n, i) => a + Math.abs(n - (c[i] ?? c.at(-1) + 3)), 0) + (v[0] < 50 ? 8 : 0) + (last > 77 ? 14 : 0); if (s < bs) { bs = s; best = v } }
     return this.prev = best;
   }
-  at(b, k) { const p = this.G.per; return this.ch[(b % 4) * p + (p > 1 && k >= 8 ? 1 : 0)] }
+  at(b, k) { if (this.G.tape) { const d = b - this.bi; return this.tapeAt(this.pos + (d < 0 ? d + 4 : d)) } const p = this.G.per; return this.ch[(b % 4) * p + (p > 1 && k >= 8 ? 1 : 0)] }
   near(n, tones, dir = 0) { for (let d = 0; d < 12; d++) for (const s of dir < 0 ? [-d, d] : [d, -d]) if (tones.includes(pc(n + s))) return n + s; return n }
   scaleAt(c) { const base = this.G.scale.map(x => pc(this.root() + x)), t = c.tones; return [...new Set([...t, ...base.filter(x => !t.includes(pc(x - 1)))])] }
 
@@ -188,17 +200,19 @@ export class Composer {
   }
   // 1小節ぶんの歌。full＝合いの手とハモリまで付ける（MELODIC と HOOK）
   sings(b, full = this.melodic) {
+    if (this.G.tape && !this.src.lead) { const L = this.tapeLead(full && TAPE.form[this.pos >> 3] == '-' ? 'A' : undefined); return full ? L.concat(L.filter(e => e.l >= 5).map(e => ({ ...e, g: e.g * .42, n: this.near(e.n - 4, this.at(b, e.k).tones, -1) }))) : L }
     const S = SONG[this.g], by = full ? 'S' : SONG[this.src.lead || this.g].by[this.sec], line = this.song[this.last ? 1 : 0][b]; if (by == 'I' || by == 'R' && b != 3) return []; const out = [...line];
     for (const e of line) if ((full || S.third) && e.l >= (full ? 2.8 : 1.8)) out.push({ ...e, from: undefined, g: e.g * .42, n: this.near(e.n - 4, this.at(b, e.k).tones, -1) });
     if ((S.ooh || full) && b % 2) { const k = b == 1 ? 6 : 8, c = this.at(b, k); for (const x of c.tones.slice(0, 3)) out.push({ p: 'lead', v: 'oohs', k, g: .8, n: this.near(S.lo - 7, [x], -1), l: b == 1 ? 8 : 6, sung: 1 }) }
     return out;
   }
-  hook(b) { const L = this.sings(b % 4, true), v = SONG[this.src.lead || this.g].v; return [...L, ...this.song[this.last ? 1 : 0][b % 4].map(e => ({ ...e, from: undefined, g: e.g * .4, n: e.n + (e.n < 76 ? 12 : -12), v: v == 'whine' || v == 'croon' ? 'felt' : 'bell' }))].map(e => ({ ...e, front: 1 })) }
+  hook(b) { if (this.G.tape && !this.src.lead) return this.sings(b, true).flatMap(e => [e, { ...e, g: e.g * .4, n: e.n + (e.n < 76 ? 12 : -12), v: 'bell' }]).map(e => ({ ...e, front: 1 })); const L = this.sings(b % 4, true), v = SONG[this.src.lead || this.g].v; return [...L, ...this.song[this.last ? 1 : 0][b % 4].map(e => ({ ...e, from: undefined, g: e.g * .4, n: e.n + (e.n < 76 ? 12 : -12), v: v == 'whine' || v == 'croon' ? 'felt' : 'bell' }))].map(e => ({ ...e, front: 1 })) }
   // そのジャンルらしい弾き方（即興・追いかけっこ・合いの手）を弾く段か
-  get plays() { const by = SONG[this.src.lead || this.g].by[this.sec]; return !this.melodic && (by == 'I' || by == 'B') || this.g == 'acid' }
+  get plays() { if (this.G.tape && !this.src.lead) return false; const by = SONG[this.src.lead || this.g].by[this.sec]; return !this.melodic && (by == 'I' || by == 'B') || this.g == 'acid' }
 
   // ── 演奏：小節の頭で1小節ぶんを渡す。8小節で書き直し、偶然が強いほど早く書き直す
   next(i) {
+    if (this.G.tape) { if (!this.fresh) this.pos = (this.pos + 1) % TAPE.bars; this.bi = i % 4; if (this.bi == 0 || this.fresh) { if (++this.uses > 2) { this.sec = (this.sec + 1) % 4; this.uses = 1 } this.write() } this.fresh = false; return this.bars[this.bi].concat(this.sings(this.bi)) }
     const b = i % 4; if (b == 0 && ++this.uses > (this.acc > .7 ? 1 : 2)) { if (++this.sec > 3) this.newSong(); this.uses = 1; this.write() } else if (this.r() < this.acc * .5) this.bars[b] = this.bar(b);
     return this.bars[b].concat(this.sings(b));
   }
@@ -209,6 +223,7 @@ export class Composer {
   // ── 暗号を歌にする：数字の並びを、いまの和音の中に置き直す（A A B A）
   // form＝ノートの種類。問いは終わらない音で止まり、概念は音が少なく長く、関心は1音ごとに高いこだまが付く
   sing(cipher, mood = 'warm', form = '') {
+    if (this.G.tape && !this.ahead) { const p = this.pos, i = this.bi; this.pos = (p + 1) % TAPE.bars; this.bi = 0; this.ahead = true; try { return this.sing(cipher, mood, form) } finally { this.pos = p; this.bi = i; this.ahead = false } } // 歌うのは次の小節から
     const B = i => cipher[i % cipher.length], lo = { warm: 69, tense: 71, bright: 76, hollow: 64 }[mood] ?? 69, part = o => ({ cell: CELLS[B(o) % CELLS.length], up: Array.from({ length: 8 }, (_, i) => (B(o + 1 + i) % 7) - 3) }), A = part(0), M = part(10), out = [];
     for (let b = 0; b < 4; b++) { const P = b == 2 ? M : A, cell = (c => form == 'concepts' ? c.filter((k, i) => k % 4 == 0 || !i) : form == 'questions' && b == 3 ? [...c.filter(k => k < 6), 7] : c)(b == 3 ? P.cell.slice(0, -1) : P.cell); let deg = 0; cell.forEach((k, i) => { const c = this.at(b, k), ask = form == 'questions', end = b == 3 && i == cell.length - 1; deg = Math.max(-3, Math.min(6, deg + P.up[i % 8])); const n = this.near(lo + deg * 2, end ? (ask ? [pc(c.r + 2), pc(c.r + 10)] : [c.r, c.tones[1]]) : k % 4 == 0 ? c.tones : this.scaleAt(c)); out.push({ p: 'vault', v: 'vault', b, k, g: k % 4 ? .75 : 1, n, l: end ? (ask ? 14 : 8) : Math.min(form == 'concepts' ? 9 : 5, ((cell[i + 1] ?? 16) - k) * .95), hex: B((b == 2 ? 10 : 0) + i), i: out.length }) }) }
     if (form == 'interests') return out.flatMap(e => [e, { ...e, k: e.k + 1, n: e.n + 12, g: .4, l: 1, ghost: 1 }]);

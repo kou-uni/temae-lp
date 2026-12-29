@@ -1,10 +1,12 @@
 // 音。声と自分で載せた曲のほかは、全部その場で合成する。
 // 流れ：楽器の束 → ジャンルの色 → SCREAM（つまみのギュイーン）→ 皿（scratch.js）→ 天井 → 出口
+import { Reel, PARTS } from './reel.js';
 import { GENRES, Composer } from './music.js';
 import { makeScratch } from './scratch.js';
 import { BANK, CUES } from './voice.js';
 import { MORE, TAKES } from './sounds.js';
-const hz = m => 440 * 2 ** ((m - 69) / 12), rnd = () => Math.random() * 2 - 1, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+let shift = 0; // 録音の曲（DEEP）を速く・遅く回した時、一緒に鳴る音の高さも同じだけ動かす（半音）
+const hz = m => 440 * 2 ** ((m + shift - 69) / 12), rnd = () => Math.random() * 2 - 1, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const VOICES = { ahh: 'AHH', fresh: 'FRESH', awyeah: 'AW YEAH', ohyeah: 'OH YEAH', moon: 'TO THE MOON', step: 'ONE SMALL STEP', houston: 'HOUSTON', liftoff: 'LIFT OFF' };
 // 声の引き出し。short＝合いの手に向く短い声、ALLV＝全部
 export const SHORT = ['AHH', 'FRESH', 'OH YEAH', 'YEAH', 'HEY', 'YO', 'YO, LOW', 'WOOH', "LET'S GO", 'TURN IT UP'], ALLV = [...SHORT, 'AW YEAH', 'DROP THE BASS', 'IN THE MIX', 'WELCOME TO RAVE', 'LOOO', 'CHOIR', 'TO THE MOON', 'ONE SMALL STEP', 'HOUSTON', 'LIFT OFF'];
@@ -49,9 +51,9 @@ const REAL = { kick: 'KICK', snare: 'RIM_B', hat: 'HAT', open: 'OPEN', rim: 'RIM
 // ジャンルごとに、どの太鼓を前に出すか
 const LOUD = { lofi: { snare: 3.5, ghost: 1, hat: .34, open: .24, rim: 1.2, kick: 1.75 }, hiphop: { kick: 1.08, snare: 1.05 } };
 // ジャンルごとの部屋：残響、やまびこの長さ（16分）、上の開き、音量のならし
-const ROOM = { hiphop: [.13, 3, 15000, .82], jazz: [.3, 2, 15000, 1.6], paranoia: [.16, 3, 17000, .56], ska: [.2, 2, 16000, 1.05], reggae: [.2, 3, 12500, .8], lofi: [.26, 4, 9200, 1.2], origin: [.3, 3, 17000, .62], acid: [.14, 3, 17000, .6], funk: [.07, 3, 14000, 1] };
+const ROOM = { hiphop: [.13, 3, 15000, .82], jazz: [.3, 2, 15000, 1.6], paranoia: [.16, 3, 17000, .56], ska: [.2, 2, 16000, 1.05], reggae: [.2, 3, 12500, .8], lofi: [.26, 4, 9200, 1.2], origin: [.3, 3, 17000, .62], acid: [.14, 3, 17000, .6], funk: [.07, 3, 14000, 1], deep: [.16, 3, 18000, 1.25] };
 
-const WASH = { lofi: .42, jazz: .3, funk: .5, ska: .55 };
+const WASH = { lofi: .42, jazz: .3, funk: .5, ska: .55, deep: .5 };
 // 録音の胴鳴りと尾を落として、叩いた瞬間だけを残す
 const parch = (x, sr, [hold, tau, lo, , vol]) => { const a = 1 / (1 + 2 * Math.PI * lo / sr); for (let k = 0; k < 2; k++) { let y = 0, p = 0; for (let i = 0; i < x.length; i++) { const v = x[i]; y = a * (y + v - p); p = v; x[i] = y } } let pk = 1e-6; for (let i = 0; i < x.length; i++) { const t = i / sr - .0015 - hold; if (t > 0) x[i] *= Math.exp(-t / tau); pk = Math.max(pk, Math.abs(x[i])) } for (let i = 0; i < x.length; i++) x[i] *= .85 * vol / pk };
 export class Sound {
@@ -125,7 +127,7 @@ export class Sound {
   // LO-FI の太鼓を録音に差し替える。読み込めるまでは、計算で作った音が代わりに鳴る
   real(o = {}, dry = DRY) { const K = this.kit('lofi'), all = { ...REAL, ...o }; this.dry = dry; for (const v in all) { const x = this.cue(all[v]), b = this.c.createBuffer(1, x.length, this.more.sampleRate); b.copyToChannel(x, 0); if (dry && (v == 'snare' || v == 'rim')) parch(b.getChannelData(0), b.sampleRate, dry); K[v] = b } this.isReal = true }
   // 録音した鍵盤を、いちばん近い高さの音から弾く
-  key(set, n, t, pk, d, r, out) { const [k, m] = set.find(x => n <= x[2]), T = this.more && this.take(k); if (!T) return false; const [buf, a, l] = T, rate = 2 ** ((n - m) / 12), s = this.c.createBufferSource(), L = Math.min(d, l / rate - r - .01); s.buffer = buf; s.playbackRate.value = rate; s.connect(this.hold(t, .001, pk, L, r, out)); s.start(t, a, l); s.stop(t + L + r + .02); return true }
+  key(set, n, t, pk, d, r, out) { const [k, m] = set.find(x => n <= x[2]), T = this.more && this.take(k); if (!T) return false; const [buf, a, l] = T, rate = 2 ** ((n + shift - m) / 12), s = this.c.createBufferSource(), L = Math.min(d, l / rate - r - .01); s.buffer = buf; s.playbackRate.value = rate; s.connect(this.hold(t, .001, pk, L, r, out)); s.start(t, a, l); s.stop(t + L + r + .02); return true }
   kit(g) { const k = GENRES[g].kit; return this.kits[k] ||= this.bufs(KITS[k]()) }
   async initScratch() {
     const C = this.c;
@@ -146,9 +148,23 @@ export class Sound {
     this.loud(); if (!this.c) { const p = this.init(); this.c.resume().catch(() => { }); await p } await this.c.resume(); if (this.running) return; this.running = true; this.next = this.c.currentTime + .08; this.set('volume', this.v.volume);
     if (!this.clock) { const beat = () => this.running && this.pump(); try { this.clock = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)']))); this.clock.onmessage = beat; this.clock.onerror = () => { setInterval(beat, 25) } } catch { this.clock = setInterval(beat, 25) } } this.pump();
   }
-  stop() { if (!this.running) return; this.running = false; if (this.hush) { this.hush.pause(); this.hush = null } this.master.gain.setTargetAtTime(0, this.c.currentTime, .06) }
+  stop() { if (!this.running) return; this.running = false; if (this.hush) { this.hush.pause(); this.hush = null } this.master.gain.setTargetAtTime(0, this.c.currentTime, .06); this.reel?.halt(this.c.currentTime + .15, .05) }
   pump() { const ahead = document.hidden ? .6 : .12, now = this.c.currentTime; if (this.next < now - .3) this.next = now + .05; while (this.next < now + ahead) this.tick() }
   atBar(f) { this.todo.push(f) }
+  // ── 録音の曲（DEEP）。次に入る8小節が届くのを待つ。遅ければ待たずに始め、届くまでは文法の音で弾く
+  ready(g) { if (!GENRES[g].tape || !this.c) return null; return Promise.race([this.roll().load(this.comp.g == g ? this.comp.pos >> 3 : this.comp.gate), new Promise(r => setTimeout(r, 5000))]) }
+  roll() { if (this.reel) return this.reel; this.reel = new Reel(this.c, this.youG); this.tape2 = this.G(0); this.reel.gate.drums.connect(this.tape2).connect(this.dly); return this.reel }
+  // いま録音で鳴らすパートを決めて、録音を1歩進める。録音にできないこと（半分の速さ・借りた部品・弾き直し）は文法の音に渡す
+  spin(t, st, k) {
+    const M = this.comp, R = this.roll(), b = this.bar, i = M.pos >> 3, on = {}; if (this.poor && k) { R.load(i); return null }
+    if (this.heartUntil < b) for (const p of PARTS) on[p] = !M.src[p] && !!this.on({ p }); if (this.half >= b) on.drums = false; if (this.solo >= b) on.bass = false; if (this.own) on.keys = false; if (this.front >= b || M.melodic) on.lead = false;
+    const a = Math.max(0, M.acc * 2 - 1) ** 2, bits = []; for (const p of PARTS) if (on[p]) { const x = Math.random(); if (x < .06 * a && !(p == 'drums' && k % 4 == 0)) on[p] = false; else if (x < .2 * a) bits.push(p) }   // 偶然：抜ける・割れる
+    if (this.poor = !R.step(t, st, M.pos, k, on)) return null; for (const p of bits) R.chip(p, t, st);
+    if (this.dub >= b && (k == 4 || k == 12)) { const g = this.tape2.gain; g.setValueAtTime(.7, t); g.setValueAtTime(.7, t + st); g.linearRampToValueAtTime(0, t + st * 1.4) } return on;
+  }
+  // 録音が鳴らしている音は、絵のためにだけ数える。AI の音は、録音のキックに合わせて沈める
+  byHand(p) { const M = this.comp, b = this.bar; return M.src[p] || p == 'drums' && this.half >= b || p == 'bass' && this.solo >= b || p == 'keys' && this.own || p == 'lead' && M.melodic }   // 偶然で抜けた所を、文法の音で埋めない
+  mime(e, t, st) { this.q.push({ t, p: e.p, v: e.v, g: e.g, n: e.n, d: (e.l || 1) * st }); if (e.v == 'kick') { this.kickAt = t; const g = this.duck2.gain; g.cancelScheduledValues(t); g.setValueAtTime(.65, t); g.linearRampToValueAtTime(1, t + st * 2.5) } }
   tick() {
     // 2台目の曲に合わせる：小節の頭で、早ければ待ち、遅ければ途中から入る。小さなずれは1歩ごとに少しずつ寄せる
     const F = this.guide?.(), M = this.comp; let k = this.step % 16, t = this.next, er = 0; if (F) { this.bpm = F.bpm; er = this.next - k * this.st - F.t0; er -= Math.round(er / F.m) * F.m; if (!k && er < -.3 * this.st) { this.next -= er; return } }
@@ -158,15 +174,15 @@ export class Sound {
       const s = this.songs[0]; if (s) { for (const e of s.ev) if (e.b == s.at) this.evs = this.evs.concat({ p: 'vault', v: 'vault', k: e.k, g: s.loud ? 1.15 : .7, n: e.n, l: e.l, hex: e.hex, i: e.i, note: s.note, loud: s.loud, old: s.old || 0, ghost: e.ghost }); if (++s.at >= s.bars) this.songs.shift() }
     }
     if (F && !k && er > .3 * this.st) { const n = Math.min(15, Math.round(er / this.st)); this.step += n; k += n; er -= n * this.st }
-    if (!F) this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t);
+    if (!F) this.bpm += (GENRES[this.g].bpm * this.pitch * (1 + this.breath * (M.G.tape ? .3 : 1)) - this.bpm) * .05; const st = this.st; this.onStep(this.step, t); let on = null; if (M.G.tape) { shift = 12 * Math.log2(this.bpm / M.G.bpm); on = this.spin(t, st, k) } else { shift = 0; this.poor = false; this.reel?.halt(t) }
     if (this.heartUntil >= this.bar) { if (k % 8 == 0) this.heart(t); if (k == 0) this.riser(t, st * 16) }
-    else { for (const e of this.evs) if ((e.k | 0) == k && this.on(e)) this.play(e, t + (e.k - k) * st + (M.late(e, st) || 0), st); this.extras(k, t, st) }
+    else { for (const e of this.evs) if ((e.k | 0) == k && this.on(e)) if (on?.[e.p] && !e.front) this.mime(e, t + (e.k - k) * st, st); else if (!on || !(e.p in this.you) || e.front || this.byHand(e.p)) this.play(e, t + (e.k - k) * st + (M.late(e, st) || 0), st); this.extras(k, t, st) }
     this.step++; this.next += st - (F && Math.abs(er) < .5 * st ? clamp(er * .2, -.01, .01) : 0);
   }
   on(e) { const p = e.p; if (p == 'vault' || e.front) return true; if (this.solo >= this.bar && ['keys', 'lead', 'horns', 'strings'].includes(p)) return false; const thin = this.thin >= this.bar; if (p in this.ai) return this.ai[p] && !thin || this.hot >= this.bar && p != 'voice'; if (this.mute >= this.bar && (p == 'drums' || p == 'bass')) return false; if (p == 'drums' && this.cut) return false; return this.you[p] && !(thin && (p == 'keys' || p == 'lead')) }
   // ジャンルの色を替える
   look(tc = .4) { const t = this.c.currentTime, G = GENRES[this.g], [rv, d, top, lv] = ROOM[this.g], to = (p, v) => tc ? p.setTargetAtTime(v, t, tc) : p.setValueAtTime(v, t); to(this.revG.gain, rv * 1.5); to(this.dly.delayTime, d * 15 / (this.guide?.()?.bpm || G.bpm * this.pitch)); to(this.tone.frequency, top); to(this.wowG.gain, G.wow ? .0011 : 0); to(this.pre.gain, .8 * lv); to(this.dust.gain, { lofi: .09, hiphop: .015, reggae: .03, funk: .05, jazz: .03 }[this.g] || 0); this.kit(this.g) }
-  go(g) { this.comp.go(g); this.kit(g); this.look() }
+  go(g) { this.comp.go(g); if (GENRES[g].tape && !this.guide?.()) this.bpm = GENRES[g].bpm * this.pitch; this.kit(g); this.look() }
   // ── つまみ（0..1）
   set(name, v) {
     this.v[name] = v; if (name == 'tempo') { const d = v - .5, p = Math.abs(d) < .02 ? 1 : 2 ** d; if (!this.guide?.()) this.bpm *= p / this.pitch; this.pitch = p } // 手の動きは待たせない（ゆっくり寄せるのは息とジャンル替えだけ）

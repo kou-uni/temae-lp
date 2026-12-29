@@ -60,14 +60,14 @@ let land = false;
 
 // ── AI：8小節ごとに、DJ 専用の小さな AI が3つの手順を書く → Laya が確率をつける → 脳波がサイコロを振って1つ選ぶ
 const A = { way: 'cuts', wayAt: 0, kept: false, rows: null, plans: [], p: [], src: '', t: 0, pick: -1, now: false, ev: [], at: 0, asking: false, hold: false, last: [], love: [], undo: [], since: 0, state: '', plan: '', before: null };
-const LIKE = { hiphop: 'ahh fresh sub808 +horns +voice strip brake', jazz: '+horns modulate fill +perc ohyeah', paranoia: 'drop drop laser +strings half sub808', ska: '+horns fill airhorn awyeah modulate +perc', reggae: 'dub siren echo +horns airhorn strip', lofi: 'strip +strings spell echo moon', origin: 'spell +strings +perc moon echo', acid: 'drop laser rise +perc half echo', funk: '+horns strip fill +perc fresh orch brake' };
+const LIKE = { hiphop: 'ahh fresh sub808 +horns +voice strip brake', jazz: '+horns modulate fill +perc ohyeah', paranoia: 'drop drop laser +strings half sub808', ska: '+horns fill airhorn awyeah modulate +perc', reggae: 'dub siren echo +horns airhorn strip', lofi: 'strip +strings spell echo moon', origin: 'spell +strings +perc moon echo', acid: 'drop laser rise +perc half echo', funk: '+horns strip fill +perc fresh orch brake', deep: 'strip echo dub +strings +perc strip fill moon' };
 const POS = { fill: [3, 7], drop: [4], strip: [0, 2], dub: [0, 4], half: [4], modulate: [4], spell: [0, 4], brake: [3, 7], echo: [3, 7], rise: [3, 7] };
 // 流儀：32小節ごとと、ジャンルが替わったときに、脳波が選び直す。自分で選んだら、次にジャンルが替わるまでそのまま
 function setWay(w, mine) { A.wayAt = S.bar; A.kept = !!mine; if (w == A.way) return; A.way = w; if (live) { mark('AI STYLE: ' + WAYS[w][0], C.ai); tell('AI STYLE: ' + WAYS[w][0]) } }
 function newWay() { const d = brain.dice(), fit = SUITS[S.g], all = Object.keys(WAYS), l = d < .67 ? fit : all.filter(w => !fit.includes(w)); setWay(l[Math.random() * l.length | 0]) }
 let table = null; // 裏方がいない版（スマホ・公開ページ）は、育てた DJ モデルが先に書いておいた手順から選ぶ
 function fromTable() {
-  const near = h => [1, 4, 8].sort((a, b) => Math.abs(a - h) - Math.abs(b - h)), h = near(Math.round(heat * 9)), k = handNow() == 'scratch' ? 's' : 'n', ok = p => parse(p).every(e => !(e.k == 'layer' && e.on == !!S.ai[e.x]) && !A.undo.includes(e.x) && !(e.k == 'genre' && (S.bar - A.since < 24 || S.v.hands < .25 || e.x == S.g)) && !(e.k == 'spell' && S.v.secret <= .05));
+  const near = h => [1, 4, 8].sort((a, b) => Math.abs(a - h) - Math.abs(b - h)), h = near(Math.round(heat * 9)), k = handNow() == 'scratch' ? 's' : 'n', ok = p => parse(p).every(e => !(e.k == 'layer' && e.on == !!S.ai[e.x]) && !A.undo.includes(e.x) && !(e.k == 'genre' && (S.bar - A.since < stay() || S.v.hands < .25 || e.x == S.g)) && !(e.k == 'spell' && S.v.secret <= .05));
   let L = []; for (const x of h) { L = L.concat((table[`${A.way} ${S.g} ${x} ${k}`] || []).filter(p => ok(p) && !L.includes(p))); if (L.length >= 6) break } if (L.length < 3) return null;
   const w = L.map(p => parse(p).reduce((a, e) => a * (A.love.includes(e.x) ? 2.5 : A.last.includes(nameOf(e)) ? .3 : 1), 1)), P = []; while (P.length < 3) { let c = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (i < L.length - 1 && (c -= w[i]) > 0) i++; P.push([L[i], w[i]]); L.splice(i, 1); w.splice(i, 1) }
   return { plans: P.map(p => p[0]), p: P.map(p => p[1]), src: 'table' };
@@ -75,29 +75,32 @@ function fromTable() {
 function houseRules() { // 手順の控えも読めなかったときの決まり
   const one = () => { const n = 1 + (Math.random() * (1 + 3 * S.v.hands * (.4 + heat)) | 0), ev = [], pool = LIKE[S.g].split(' ').concat('fill', 'dub', '+' + pick(Object.keys(S.ai)));
     for (let i = 0; i < n; i++) { let x = pick(pool); if (ev.some(e => e[2] == x) || A.last.includes(x) || A.undo.includes(x)) continue; if (x[0] == '+') { if (S.ai[x.slice(1)]) x = '-' + x.slice(1); ev.push([pick([0, 4]), x, x]) } else if (POS[x]) { const b = pick(POS[x]); if (x == 'drop') ev.push([b - 1, 'rise', 'rise']); ev.push([b, x, x]) } else ev.push([pick([3, 4, 7]), 'shot ' + x, x]) }
-    if (S.bar - A.since > 24 && Math.random() < .6) ev.push([4, 'genre ' + pick(ORDER.filter(g => g != S.g)), 'genre']); return ev.sort((a, b) => a[0] - b[0]).map(e => `${e[0]} ${e[1]}`).join('; ') || '0 hold' };
+    if (S.bar - A.since > stay() && Math.random() < .6) ev.push([4, 'genre ' + pick(ORDER.filter(g => g != S.g)), 'genre']); return ev.sort((a, b) => a[0] - b[0]).map(e => `${e[0]} ${e[1]}`).join('; ') || '0 hold' };
   const P = [one()]; for (let i = 0; P.length < 3; i++) { const x = one(); if (i > 20 || !P.includes(x)) P.push(x) } return { plans: P, p: [1 / 3, 1 / 3, 1 / 3], src: 'house' };
 }
 const handNow = () => now() - hand.t < 5000 ? hand.k : 'none', hand = { k: 'none', t: -9e9 }, touch = k => { hand.k = k; hand.t = now(); busy = Math.min(1.3, busy + (k == 'pads' ? .12 : .02)) };
 const snap = () => ({ genre: S.g, way: A.way, bar: Math.max(0, S.bar - A.since), you: Object.keys(S.you).filter(k => S.you[k]), ai: Object.keys(S.ai).filter(k => S.ai[k]), heat: Math.round(heat * 9), calm: Math.round(clamp(brain.calm * 1.4) * 9), hand: handNow(), lead: Math.round(S.v.hands * 9), air: S.air.hum > 60 ? 'rain' : S.air.temp < 18 ? 'cold' : S.air.temp > 27 ? 'hot' : 'dry', last: A.last, love: A.love, undo: A.undo, wild: S.v.accident ?? .35 });
+const stay = () => GENRES[S.g].tape ? 64 : 24; // DEEP は潜る曲なので、AI は長くとどまる
+// 録音の曲は転調できないので、代わりに響かせる。育てた DJ モデルは DEEP を習っていないので、近いジャンルから出るときの行き先に時々混ぜる
+const fitDeep = p => GENRES[S.g].tape ? p.replace(/modulate/g, 'dub') : /^(origin|acid|lofi)$/.test(S.g) && Math.random() < .3 ? p.replace(/genre \w+/, 'genre deep') : p;
 async function ask(soon) {
   if (A.asking) return; A.asking = true; let r = null;
   if (server) try { const q = await fetch('plan', { method: 'POST', signal: AbortSignal.timeout(3500), body: JSON.stringify(snap()) }); if (q.ok) r = await q.json() } catch { }
-  r ??= table && fromTable() || houseRules(); Object.assign(A, { asking: false, plans: r.plans, p: r.p, src: r.src, state: r.state || '', t: now(), pick: -1, now: !!soon }); const T = r.p.reduce((a, b) => a + b, 0) || 1; A.rows = r.plans.map((x, i) => `${String(Math.round(r.p[i] / T * 100)).padStart(2)}% ${x}`);
+  r ??= table && fromTable() || houseRules(); r.plans = r.plans.map(fitDeep); Object.assign(A, { asking: false, plans: r.plans, p: r.p, src: r.src, state: r.state || '', t: now(), pick: -1, now: !!soon }); const T = r.p.reduce((a, b) => a + b, 0) || 1; A.rows = r.plans.map((x, i) => `${String(Math.round(r.p[i] / T * 100)).padStart(2)}% ${x}`);
 }
 const TOK = /^(\d) (?:([+-])(\w+)|shot (\w+)|genre (\w+)|(\w+))$/, parse = l => l.split(';').map(x => TOK.exec(x.trim())).filter(Boolean).map(m => ({ b: +m[1], k: m[2] ? 'layer' : m[4] ? 'shot' : m[5] ? 'genre' : m[6], on: m[2] == '+', x: m[3] || m[4] || m[5] || m[6] }));
 const nameOf = e => e.k == 'layer' ? (e.on ? '+' : '-') + e.x : e.x;
 function choose(bar, t) {
   const d = brain.dice(), T = A.p.reduce((a, b) => a + b, 0) || 1; let c = 0, i = 0; for (; i < A.p.length - 1; i++) { c += A.p[i] / T; if (d < c) break }
-  A.before = { ai: { ...S.ai }, g: S.g, lift: S.comp.lift }; A.pick = i; A.now = false; A.plan = A.plans[i]; A.ev = parse(A.plan); A.at = bar; const ans = asked; asked = false; later(t, () => { A.t2 = now(); mark(ans ? 'AI ANSWERS IN SOUND' : 'MIND PICKS ' + (i + 1), ans ? C.ai : C.mind) });
+  A.before = { ai: { ...S.ai }, g: S.g, lift: S.comp.lift }; A.pick = i; A.now = false; A.plan = A.plans[i]; A.ev = parse(A.plan); A.at = bar; for (const e of A.ev) if (e.k == 'genre' && GENRES[e.x]) S.ready(e.x); const ans = asked; asked = false; later(t, () => { A.t2 = now(); mark(ans ? 'AI ANSWERS IN SOUND' : 'MIND PICKS ' + (i + 1), ans ? C.ai : C.mind) });
 }
 const LABEL = { fill: 'DRUM FILL', drop: 'DROP', rise: 'RISE', strip: 'STRIP', dub: 'DUB', half: 'HALF TIME', modulate: 'KEY CHANGE', spell: 'CAST', brake: 'BRAKE', echo: 'ECHO' };
 function exec(e, bar, t) { // 小節の頭で1手
   const st = S.st, n = nameOf(e); if (e.k == 'hold') return;
-  if (e.k == 'layer') { S.ai[e.x] = e.on; later(t, paint) } if (e.k == 'genre' && GENRES[e.x]) genre(e.x, t);
+  if (e.k == 'layer') { S.ai[e.x] = e.on; later(t, paint) } if (e.k == 'genre' && GENRES[e.x]) { if (GENRES[S.g].tape && bar - A.since < stay()) return; genre(e.x, t) }
   if (e.k == 'shot') { if (VOICES[e.x] && (A.way != 'cuts' || Math.random() < .4)) { if (jog.on) return; const r = voice(t, Math.random() < .5 ? VOICES[e.x] : null); if (r) later(t, () => mark('AI VOICE: ' + r, C.ai)); A.last = [...A.last, n].slice(-3); return } if (VOICES[e.x]) { if (jog.on) return; const was = S.wax; later(t, () => S.shot(e.x)); later(t + 1.6, () => { if (!jog.on && S.wax == VOICES[e.x] && was && was != S.wax) S.pickWax(was) }) } else if (e.x == 'siren') { later(t, () => S.holdOn('siren')); later(t + st * 8, () => S.holdOff('siren')) } else S.shot(e.x, t) }
   if (e.k == 'fill') S.fill(t, st); if (e.k == 'rise') S.riser(t, st * 16); if (e.k == 'drop') { S.thin = -1; S.crash(t); S.shot('sub808', t); later(t, () => fx.push = 1) } if (e.k == 'strip') S.thin = bar + 1; if (e.k == 'dub') S.dub = bar + 1; if (e.k == 'half') S.half = bar + 3;
-  if (e.k == 'modulate' && !two?.key) { S.comp.lift = (S.comp.lift + pick([2, 5])) % 12; S.comp.write() } if (e.k == 'spell') spell(t, aired - spokeAt < gap()); if (e.k == 'brake') later(t, () => S.holdOff('brake'));
+  if (e.k == 'modulate' && !two?.key && !GENRES[S.g].tape) { S.comp.lift = (S.comp.lift + pick([2, 5])) % 12; S.comp.write() } if (e.k == 'spell') spell(t, aired - spokeAt < gap()); if (e.k == 'brake') later(t, () => S.holdOff('brake'));
   if (e.k != 'genre') A.last = [...A.last, n].slice(-3); later(t, () => mark('AI ' + (e.k == 'layer' ? `${e.on ? 'IN' : 'OUT'}: ${e.x.toUpperCase()}` : e.k == 'shot' ? FN[e.x][0] : e.k == 'genre' ? GENRES[e.x].name.toUpperCase() : LABEL[e.k]), C.ai));
 }
 function undo() { const b = A.before; if (!b) return tell('NOTHING TO UNDO'); S.ai = { ...S.ai, ...b.ai }; S.comp.lift = b.lift; if (b.g != S.g) S.atBar(t => genre(b.g, t)); S.thin = S.dub = S.half = S.mute = -1; S.holdOff('echoout'); S.holdOff('brake'); A.undo = [...new Set([...A.ev.map(e => e.x), ...A.undo])].slice(0, 2); A.love = A.love.filter(x => !A.undo.includes(x)); log({ undo: true }); A.before = null; A.ev = []; A.rows = null; mark('YOU SAID NO', C.bone); paint() }
@@ -132,7 +135,7 @@ function lead(v) {
 let saidN = [], saidA = [], sayAt = 0; const fresh = (l, seen) => { const r = l.filter(x => !seen.includes(x)); return r[(brain.dice() * 997 + Math.random() * r.length | 0) % r.length] };
 function voice(t, name) { const r = S.speak(name || fresh(brain.dice() < .7 ? SHORT : ALLV, saidN), fresh(ARTS, saidA), t); if (!r) return null; saidN = [...saidN, r[0]].slice(-5); saidA = [...saidA, r[1]].slice(-4); sayAt = S.bar; return r.join(' / ') }
 function chatter(k, bar, t) {
-  if (bar < 2 || jog.on || A.hold || songOn || S.v.hands < .06 || S.solo >= bar) return; const q = { space: .4, peel: .55, cuts: 1.25 }[A.way] || 1;
+  if (bar < 2 || jog.on || A.hold || songOn || S.v.hands < .06 || S.solo >= bar) return; const q = ({ space: .4, peel: .55, cuts: 1.25 }[A.way] || 1) * (GENRES[S.g].tape ? .25 : 1);
   if (bar - sayAt < 2 || Math.random() > (.16 + .3 * (S.v.accident ?? .35) + (k == 7 ? .22 : k == 3 ? .08 : 0)) * q) return;
   const at = t + pick([0, 0, 8, 12]) * S.st, r = voice(at); if (r) later(at, () => mark('VOICE: ' + r, C.mind));
 }
@@ -148,7 +151,7 @@ S.onBar = (bar, t) => {
 S.onStep = (step, t) => { const k = step % 16, d = S.bar - A.at; if (songOn?.say && k == 8) { const b = S.bar - songOn.b0; if (songOn.kind == 'questions' && b == 3 || songOn.kind == 'decisions' && b == 1) S.mute = S.bar } for (const e of A.ev) { if (e.k == 'drop' && e.b == d + 1 && k == 8) S.mute = S.bar; if (e.k == 'brake' && (e.b == d + 1 && k == 12)) later(t, () => S.holdOn('brake')); if (e.k == 'echo') { if (e.b == d && k == 12) later(t, () => S.holdOn('echoout')); if (e.b == d - 1 && k == 4) later(t, () => S.holdOff('echoout')) } } };
 
 function genre(g, t = S.c.currentTime) { S.go(g); want = g; A.since = S.bar; newWay(); later(t, () => { V.ink(g); if (!songOn) V.home(g); V.shout(GENRES[g].name.toUpperCase(), C.bone, 2); paint() }) }
-const wantGenre = g => { if (S.running) { const my = ++wantN; S.kit(g); S.atBar(t => my == wantN && genre(g, t)) } else { S.go(g); V.ink(g) } want = g; paint() }; let want = 'hiphop', wantN = 0;
+const wantGenre = g => { if (S.running) { const my = ++wantN; S.kit(g); const on = () => my == wantN && S.atBar(t => my == wantN && genre(g, t)), w = S.ready(g); w ? w.then(on) : on() } else { S.go(g); V.ink(g) } want = g; paint() }; let want = 'hiphop', wantN = 0;
 // まんなかのつまみ：回すとジャンル。LOAD 2 を押しながら回すと見た目、LOAD 1 を押しながら回すと Vault の旅
 let lookN = 0, tuneTo = null, tuneT = 0, tuneQ = 0; const grip = {}; const setLook = i => { lookN = (i + LOOKS.length) % LOOKS.length; fx.look = 0; tell('LOOK: ' + LOOKS[lookN]); mark('LOOK: ' + LOOKS[lookN], C.stage); paint() };
 function tune(d) { tuneQ += d; if (Math.abs(tuneQ) < 1) return; const s = Math.sign(tuneQ); tuneQ = 0; for (const k of ['look', 'melody']) if (k in grip) grip[k] = 1; if ('look' in grip) return setLook(lookN + s); if ('melody' in grip) return travel(s);

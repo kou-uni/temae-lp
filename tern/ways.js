@@ -8,4 +8,4 @@ export const WAYS = {
   journey: ['JOURNEY', 'Holds it back, then lets go.'],
 };
 // そのジャンルで出やすい流儀。3回に1回は、ここに無いものが来る
-export const SUITS = { hiphop: ['cuts', 'punch'], jazz: ['space', 'journey'], paranoia: ['peel', 'journey'], ska: ['punch', 'journey'], reggae: ['desk'], lofi: ['space', 'cuts'], origin: ['peel', 'space'], acid: ['peel', 'journey'], funk: ['punch', 'space'] };
+export const SUITS = { hiphop: ['cuts', 'punch'], jazz: ['space', 'journey'], paranoia: ['peel', 'journey'], ska: ['punch', 'journey'], reggae: ['desk'], lofi: ['space', 'cuts'], origin: ['peel', 'space'], acid: ['peel', 'journey'], funk: ['punch', 'space'], deep: ['peel', 'space'] };

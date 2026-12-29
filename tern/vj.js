@@ -6,10 +6,10 @@ export const WORLDS = ['DUNE', 'VEIN', 'TIDE', 'RINGS', 'STRATA', 'SEED', 'MEMOR
 export const PAL = {
   hiphop: ['#f4ead8', '#e8331c', '#1a40d1', '#f5b838', '#141314'], jazz: ['#143a78', '#f0e4c9', '#e2572b', '#0d2450', '#080d1c'], paranoia: ['#1d1e22', '#d4ff2a', '#ff3b1f', '#08090b', '#08090b'],
   ska: ['#f7f5ec', '#141314', '#e23a22', '#dcd7c8', '#141314'], reggae: ['#1d7a43', '#f7c52d', '#d8321f', '#f3a02c', '#180f0a'], lofi: ['#d8c3a5', '#80607a', '#e9906e', '#463f63', '#211c2b'], origin: ['#8fd1c9', '#e8331c', '#f4ead8', '#f4ead8', '#141314'],
-  acid: ['#ff4f9a', '#2a17b8', '#ffd21f', '#19d3b5', '#120a24'], funk: ['#c9b79c', '#7a1f2b', '#d99a2b', '#23303a', '#0e0d0f'],
+  acid: ['#ff4f9a', '#2a17b8', '#ffd21f', '#19d3b5', '#120a24'], funk: ['#c9b79c', '#7a1f2b', '#d99a2b', '#23303a', '#0e0d0f'], deep: ['#1c2f57', '#e2a15c', '#5fb8b0', '#0d1a38', '#070b18'],
 };
 // ジャンルの持ち場：半分くらいの割合で、この世界へ帰ってくる
-const HOME = { acid: [7, 7, 2], funk: [8, 9] };
+const HOME = { acid: [7, 7, 2], funk: [8, 9], deep: [2, 3] };
 // 見た目のモード（刷り方）。形と色はそのまま、版だけを替える
 export const LOOKS = ['PRINT', 'ENGRAVED', 'NIGHT', 'DOTS', 'CIPHER', 'INKBLOT', 'GLASS'];
 const V3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), GOLD = '#f0c75e', MIND = '#ff4b2b', AI = '#6c86ff', BONE = '#f4ead8', INK = '#0b0b0d';

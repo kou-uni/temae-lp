@@ -56,6 +56,16 @@ LO-FI DRUMS AND KEYS   real recordings from Freesound, all released under CC0. T
   448592, 448548, 448599, 448551, 448611 TEDAgame
                                 A PIANO MORE THAN 60 YEARS OLD
 
+DEEP   written for this work, rendered in advance and played back in your browser.
+  University of Iowa Musical Instrument Samples (free of restrictions)
+                                GUITAR, CELLO, CYMBAL
+                                https://theremin.music.uiowa.edu/MIS.html
+  From Freesound, released under CC0. Thank you.
+  99752, 99753, 99754 menegass  BONGO
+  465803 Akssu                  CLAP
+  131333 nahmandub              CLAP
+  The DEEP plans were written by the rules in ai/dj.py, not by the DJ model.
+
 TERN LIVE
   The live page plays with hls.js 1.7.5 (Apache License 2.0). The license text sits beside it.
 
