@@ -1,12 +1,12 @@
 /*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 音。声と自分で載せた曲のほかは、全部その場で合成する。
 // 流れ：楽器の束 → ジャンルの色 → SCREAM（つまみのギュイーン）→ 皿（scratch.js）→ 天井 → 出口
-import { Reel, PARTS } from './reel.js?v=e5cf404baa';
-import { GENRES, TAPES, Composer } from './music.js?v=e5cf404baa';
-import { ADDED } from './genres.js?v=e5cf404baa';
-import { makeScratch } from './scratch.js?v=e5cf404baa';
-import { BANK, CUES } from './voice.js?v=e5cf404baa';
-import { MORE, TAKES } from './sounds.js?v=e5cf404baa';
+import { Reel, PARTS } from './reel.js?v=bd770e3f6b';
+import { GENRES, TAPES, Composer } from './music.js?v=bd770e3f6b';
+import { ADDED } from './genres.js?v=bd770e3f6b';
+import { makeScratch } from './scratch.js?v=bd770e3f6b';
+import { BANK, CUES } from './voice.js?v=bd770e3f6b';
+import { MORE, TAKES } from './sounds.js?v=bd770e3f6b';
 let shift = 0; // 録音の曲（DEEP）を速く・遅く回した時、一緒に鳴る音の高さも同じだけ動かす（半音）
 const hz = m => 440 * 2 ** ((m + shift - 69) / 12), rnd = () => Math.random() * 2 - 1, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const VOICES = { ahh: 'AHH', fresh: 'FRESH', awyeah: 'AW YEAH', ohyeah: 'OH YEAH', moon: 'TO THE MOON', step: 'ONE SMALL STEP', houston: 'HOUSTON', liftoff: 'LIFT OFF' };
@@ -149,7 +149,7 @@ export class Sound {
   kit(g) { const k = GENRES[g].kit; return this.kits[k] ||= this.bufs(KITS[k]()) }
   async initScratch() {
     const C = this.c;
-    try { await C.audioWorklet.addModule(new URL('scratch.js?v=e5cf404baa', import.meta.url)); this.scr = new AudioWorkletNode(C, 'scratch', { outputChannelCount: [2] }); this.scr.port.onmessage = e => this.disc = e.data; this.tape = d => this.scr.port.postMessage(d) }
+    try { await C.audioWorklet.addModule(new URL('scratch.js?v=bd770e3f6b', import.meta.url)); this.scr = new AudioWorkletNode(C, 'scratch', { outputChannelCount: [2] }); this.scr.port.onmessage = e => this.disc = e.data; this.tape = d => this.scr.port.postMessage(d) }
     catch { const s = makeScratch(C.sampleRate); this.scr = C.createScriptProcessor(512, 2, 2); this.scr.onaudioprocess = e => { const i = e.inputBuffer, o = e.outputBuffer; s.run(i.getChannelData(0), i.getChannelData(1), o.getChannelData(0), o.getChannelData(1)); this.disc = s.state() }; this.tape = d => s.set(d) }
     this.disc = [0, 0, 0, 0, 0];
   }

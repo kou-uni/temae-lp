@@ -1,0 +1,26 @@
+TERN: what this page measures
+
+The music you play, the sound you load and your microphone stay in your browser. They are not sent.
+This page uses Google Analytics to count visits and which controls are used. It sends to Google LLC:
+  - the page address, the site you came from, the time, your browser, device type and language
+  - your approximate area, worked out from your IP address
+  - the names of the controls and genres you use, how often, and how long the music plays
+  - a random number kept in a cookie, to tell a first visit from a return
+    (not stored if you are in the EEA, the UK or Switzerland)
+It is used only to improve this work, not for advertising.
+To opt out: https://tools.google.com/dlpage/gaoptout
+How Google uses the data: https://policies.google.com/technologies/partner-sites
+
+
+TERN：このページが測っていること（日本語）
+
+演奏した曲、読み込んだ音、マイクの音は、ブラウザの中だけで使い、送りません。
+訪問の数と、使われた機能を知るために Google Analytics を使っています。Google LLC に送るもの：
+  - ページの URL、直前に見ていたサイト、時刻、ブラウザ、端末の種類、言語
+  - IP アドレスから推定した、おおまかな地域
+  - 使った機能とジャンルの名前、その回数、曲を鳴らした時間
+  - はじめての訪問か再訪かを見分けるための、Cookie に置くでたらめな番号
+    （EEA・英国・スイスからの訪問では置きません）
+作品をよくするためだけに使い、広告には使いません。
+止める方法：https://tools.google.com/dlpage/gaoptout
+Google でのデータの使われ方：https://policies.google.com/technologies/partner-sites
