@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ja" data-l="ja">
+<head>
+<meta charset="utf-8">
+<title>funi</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="1対1で話すアプリ。個人で使うために作りました。An app for one-to-one conversation, made for private use.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1c1d20">
+<meta property="og:type" content="website">
+<meta property="og:title" content="funi">
+<meta property="og:description" content="An app for one-to-one conversation, made for private use.">
+<meta property="og:url" content="https://temae.art/funi/">
+<meta property="og:site_name" content="temae.art">
+<meta property="og:image" content="https://temae.art/funi/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/icon-64.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<script>
+(function(d){var r=d.documentElement,q=/[?&]lang=(ja|en)/.exec(location.search),s=null;
+try{s=localStorage.getItem('funi-lang')}catch(e){}
+var l=q?q[1]:s||(/^ja/i.test(navigator.language||'ja')?'ja':'en');r.lang=l;r.dataset.l=l;r.classList.add('js')})(document);
+</script>
+<style>
+:root{
+  --ground:#1c1d20; --ink:#ecedef; --sub:#a9abb1; --line:#36383d; --mine:#8daac8; --yours:#db9677;
+  --gx:max(clamp(20px,4.2vw,72px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --en:"Hanken Grotesk","Zen Kaku Gothic New",system-ui,sans-serif;
+  --ja:"Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;
+  --big:clamp(3rem,min(10.4vw,21svh),11rem);
+  --mid:clamp(2.7rem,min(7.4vw,15svh),7.5rem);
+  --out:cubic-bezier(.16,1,.3,1);
+}
+@media (orientation:portrait){:root{--big:clamp(2.9rem,min(15.6vw,12svh),9rem);--mid:clamp(2.6rem,13vw,7.5rem)}}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--ground);color:var(--ink);-webkit-text-size-adjust:100%;color-scheme:dark}
+body{margin:0;font:400 1.0625rem/1.95 var(--ja);-webkit-font-smoothing:antialiased;overflow-x:clip}
+html[data-l="en"] body{font-family:var(--en);line-height:1.65}
+h1,h2,p,dl,dd,dt,figure{margin:0}
+h1,h2{font-family:var(--en);font-weight:200;letter-spacing:-.045em;line-height:.96;text-wrap:balance}
+h1,.cap h2,.end h2{font-size:var(--big);margin-left:-.05em}
+.sheet h2{font-size:var(--mid);margin-left:-.045em}
+p{max-width:27em;color:var(--sub);text-wrap:pretty}
+html[data-l="ja"] p,html[data-l="ja"] dd{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+html[data-l="en"] p{max-width:34em}
+img,video{display:block;max-width:100%;height:auto}
+[data-l="ja"] .en,[data-l="en"] .ja{display:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+::selection{background:#db967766}
+
+/* 上の帯。地の色で受けて、下の文字と重ならないように */
+.top{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;
+  padding:max(10px,env(safe-area-inset-top)) var(--gx) 0;pointer-events:none}
+.top::before{content:"";position:absolute;inset:0 0 -36px;background:linear-gradient(var(--ground) 30%,#1c1d2000);z-index:-1;opacity:0;transition:opacity .3s}
+.top.on::before,html:not(.js) .top::before{opacity:1}
+.top>*{pointer-events:auto}
+.name{font:300 1.5rem/1 var(--en);letter-spacing:-.03em;color:var(--ink);text-decoration:none;display:flex;align-items:center;min-height:44px}
+.ctl{display:flex;gap:clamp(18px,2.4vw,34px)}
+.ctl button{min-height:44px;min-width:44px;font-size:.9375rem;line-height:1;color:var(--sub);transition:color .2s}
+.ctl button:last-child{text-align:right}
+html:not(.js) .ctl{display:none}
+
+/* 粒 */
+#c{position:fixed;inset:0 0 auto;width:100%;height:100vh;height:100lvh;z-index:0;opacity:0;transition:opacity .9s ease-out;display:block}
+#c.on{opacity:1}
+#c.cut{opacity:0;transition-duration:.16s}
+html:not(.js) #c,.nogl #c{display:none}
+.still{display:none}
+html:not(.js) .still,.nogl .still{display:block;position:absolute;inset:0;z-index:-1}
+html:not(.js) .still{inset:0 0 auto;height:100vh;height:100svh;-webkit-mask:linear-gradient(#000 62%,#0000);mask:linear-gradient(#000 62%,#0000)}
+.still img{width:100%;height:100%;object-fit:cover}
+
+main{position:relative;z-index:1}
+.story{position:relative}
+.stage{position:relative}
+.cap{padding:0 var(--gx)}
+.cap h1~p,.cap h2~p,.end h2~p{margin-top:clamp(16px,2.6svh,30px)}
+html:not(.js) .cap{padding-block:9svh}
+html:not(.js) .cap:first-of-type{min-height:92svh;display:flex;flex-direction:column;justify-content:flex-end}
+.js .story{height:850svh}
+.js .stage{position:sticky;top:0;height:100svh;overflow:clip}
+.js .cap{position:absolute;inset:auto 0 0;padding-bottom:max(clamp(28px,6svh,64px),env(safe-area-inset-bottom));pointer-events:none}
+.js .cap>*{opacity:0;filter:blur(14px);transition:opacity .25s ease-in,filter .25s ease-in}
+.js .cap.on>*{opacity:1;filter:none;transition:opacity .7s var(--out) .10s,filter .7s var(--out) .10s}
+.js .cap.on>p{transition-delay:.26s}
+.js .cap.on{pointer-events:auto}
+.stage::after{content:"";position:absolute;inset:auto 0 0;height:min(56svh,460px);z-index:-1;background:linear-gradient(#1c1d2000,#1c1d20b8)}
+@media (min-aspect-ratio:1/1){.stage::after{display:none}}
+
+.say{position:absolute;left:0;top:0;font:300 clamp(1.05rem,1.5vw,1.4rem)/1 var(--en);letter-spacing:-.01em;color:var(--ink);opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+.say.on{opacity:1}
+.say span{animation:say 1.6s ease-in-out infinite alternate}
+@keyframes say{from{opacity:1}to{opacity:.55}}
+.calm .say span{animation:none}
+
+.tabs{display:none}
+@media (min-width:1180px) and (min-height:600px){
+  .js .tabs{position:absolute;right:var(--gx);bottom:clamp(20px,5.2svh,56px);display:flex;gap:26px;margin-right:-4px}
+  .nogl .tabs{display:none}
+  .tabs button{font:400 .9375rem/1 var(--en);color:var(--sub);min-height:44px;padding:0 4px;transition:color .25s}
+  .tabs button[aria-current]{color:var(--ink)}
+}
+@media (hover:hover){.ctl button:hover,.tabs button:hover{color:var(--ink)}}
+
+/* 粒の上に載る、地の面 */
+.sheet{position:relative;background:var(--ground);padding:clamp(40px,10svh,120px) 0 clamp(60px,14svh,170px)}
+.sheet::before,.sheet::after{content:"";position:absolute;inset:auto 0 100%;height:38svh;background:linear-gradient(#1c1d2000,var(--ground));pointer-events:none}
+.sheet::after{inset:100% 0 auto;background:linear-gradient(var(--ground),#1c1d2000)}
+html:not(.js) .sheet::before,html:not(.js) .sheet::after{display:none}
+.in{padding:0 var(--gx)}
+
+.talk{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(18px,4svh,40px)}
+.talk .txt h2~p{margin-top:clamp(18px,3.4svh,36px)}
+.talk video{width:100%;max-width:560px;aspect-ratio:884/1056;object-fit:cover;
+  -webkit-mask:linear-gradient(#0000,#000 13%,#000 84%,#0000),linear-gradient(90deg,#0000,#000 5%,#000 88%,#0000);-webkit-mask-composite:source-in;
+  mask:linear-gradient(#0000,#000 13%,#000 84%,#0000),linear-gradient(90deg,#0000,#000 5%,#000 88%,#0000);mask-composite:intersect}
+.fade{margin-top:clamp(70px,15svh,190px)}
+.fade img{width:min(100%,680px);
+  -webkit-mask:linear-gradient(#0000,#000 9%,#000 90%,#0000),linear-gradient(90deg,#0000,#000 4%,#000 84%,#0000);-webkit-mask-composite:source-in;
+  mask:linear-gradient(#0000,#000 9%,#000 90%,#0000),linear-gradient(90deg,#0000,#000 4%,#000 84%,#0000);mask-composite:intersect}
+.fade p{margin-top:20px}
+@media (min-width:900px){
+  .talk{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(48px,7vw,130px);align-items:center}
+  .talk .txt{order:2}
+  .fade{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:clamp(48px,7vw,130px);align-items:end}
+  .fade p{margin:0;padding-bottom:9%}
+  .fade img{justify-self:end}
+  .fade p{order:-1}
+}
+
+.moods{margin-top:clamp(110px,24svh,300px)}
+.moods .row{display:grid;gap:clamp(14px,2vw,32px)}
+.moods ul{list-style:none;margin:clamp(34px,7svh,80px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(12px,2.6vw,44px) clamp(8px,1.6vw,28px)}
+@media (min-width:760px){.moods ul{grid-template-columns:repeat(10,1fr)}}
+.moods li{aspect-ratio:1;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.moods p{margin-top:clamp(28px,6svh,64px)}
+.moods img{width:100%;max-width:132px;-webkit-user-drag:none;transition:transform .16s cubic-bezier(.3,0,.2,1)}
+.js .moods li{opacity:0;transform:scale(.72);transition:opacity .3s ease-out,transform .55s var(--out);transition-delay:calc(var(--i)*26ms)}
+.js .moods .seen li{opacity:1;transform:none}
+.moods li.dn img{transform:scale(1.10,.84);transition-duration:.07s}
+.moods li.up img{animation:up .5s cubic-bezier(.2,.7,.3,1)}
+@keyframes up{0%{transform:scale(1.10,.84)}32%{transform:scale(.94,1.09)}62%{transform:scale(1.02,.985)}100%{transform:none}}
+
+.keeps{margin-top:clamp(120px,26svh,320px)}
+.keeps dl{margin-top:clamp(36px,8svh,90px);border-bottom:1px solid var(--line)}
+.keeps dl>div{display:grid;gap:2px 24px;border-top:1px solid var(--line);padding:20px 0 22px}
+.keeps dt{color:var(--ink);font-weight:500}
+html[data-l="en"] .keeps dt{font-weight:400}
+.keeps dd{color:var(--sub);max-width:38em;text-wrap:pretty}
+@media (min-width:760px){.keeps dl>div{grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(48px,7vw,130px);padding:24px 0 26px}}
+
+.end{position:relative;min-height:108svh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--gx) max(clamp(24px,5svh,52px),env(safe-area-inset-bottom))}
+.nogl .end,html:not(.js) .end{min-height:0;padding-top:16svh}
+.foot{margin-top:clamp(36px,9svh,96px);display:flex;justify-content:space-between;gap:24px;color:var(--sub);font:400 .9375rem/1.6 var(--en)}
+.foot p{color:inherit}
+
+@media (prefers-reduced-motion:reduce){
+  .js .cap>*{filter:none;transition-duration:.2s!important;transition-delay:0s!important}
+  .js .moods li{opacity:1;transform:none;transition:none}
+  .moods li.up img{animation:none}.moods li.dn img{transform:none}
+}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="name" href="#top">funi</a>
+  <div class="ctl">
+    <button id="stop" type="button"><span class="ja">止める</span><span class="en">Pause</span></button>
+    <button id="lang" type="button"><span class="ja" lang="en">English</span><span class="en" lang="ja">日本語</span></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="story" id="story">
+    <div class="stage" id="stage">
+      <picture class="still">
+        <source media="(orientation:portrait)" srcset="img/still-p.webp">
+        <img src="img/still-w.webp" alt="" loading="lazy" width="1600" height="1000">
+      </picture>
+
+      <div class="cap">
+        <h1 lang="en">Not two.<br>Not one.</h1>
+        <p class="ja">1対1で話すアプリ。<wbr>個人で<wbr>使うために<wbr>作りました。</p>
+        <p class="en">An app for one-to-one conversation, made for private use.</p>
+      </div>
+      <div class="cap">
+        <h2 lang="en">One to one.</h2>
+        <p class="ja">QRを一度だけ<wbr>見せ合うと、<wbr>つながる。<wbr>名前も、<wbr>電話番号も、<wbr>メールアドレスも<wbr>聞かない。<wbr>どちらかが<wbr>解くまで、<wbr>人は<wbr>増えない。</p>
+        <p class="en">Show a QR code once and you are connected. No name, phone number or email. Nobody else can join until one of you lets go.</p>
+      </div>
+      <div class="cap">
+        <h2 lang="en">Close, and<br>still two.</h2>
+        <p class="ja">寄りかかっても、<wbr>混ざらない。<wbr>それぞれの<wbr>色のまま、<wbr>隣にいる。</p>
+        <p class="en">They press together and never blend. Each keeps its own colour.</p>
+      </div>
+      <div class="cap">
+        <h2 lang="en">Quiet<br>by default.</h2>
+        <p class="ja">既読も、<wbr>オンラインか<wbr>どうかも<wbr>出ない。<wbr>見えるのは、<wbr>相手が<wbr>書いている<wbr>間の<wbr> writing... <wbr>だけ。</p>
+        <p class="en">No read receipts and no online status. The only sign is “writing...”, while the other person types.</p>
+      </div>
+      <div class="cap">
+        <h2 lang="en">Step into<br>the room.</h2>
+        <p class="ja">声は、<wbr>呼び出さない。<wbr>先に<wbr>部屋へ<wbr>入って、<wbr>来るのを<wbr>待つ。</p>
+        <p class="en">Voice never rings. You step into a room and wait there.</p>
+      </div>
+      <div class="cap">
+        <h2 lang="en">Seven days,<br>then gone.</h2>
+        <p class="ja">書いたことは<wbr>少しずつ<wbr>薄くなって、<wbr>7日たつと、<wbr>どの端末からも<wbr>消える。</p>
+        <p class="en">Every line fades a little each day. After seven days it is gone from every device.</p>
+      </div>
+      <div class="cap">
+        <h2 lang="en">Either one<br>can let go.</h2>
+        <p class="ja">どちらかが<wbr>解けば、<wbr>そこで<wbr>終わり。<wbr>会話も<wbr>鍵も、<wbr>両方の<wbr>端末から<wbr>消える。</p>
+        <p class="en">When one of you unpairs, it ends there. The conversation and its keys are erased on both sides.</p>
+      </div>
+
+      <div class="say" id="say" aria-hidden="true"><span lang="en">writing...</span></div>
+
+      <nav class="tabs" id="tabs" aria-label="Scenes" lang="en">
+        <button type="button">Start</button><button type="button">Pairing</button><button type="button">Close</button><button type="button">Quiet</button><button type="button">Voice</button><button type="button">Seven days</button><button type="button">Letting go</button>
+      </nav>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet">
+    <div class="in">
+      <div class="talk">
+        <div class="txt">
+          <h2 lang="en">No bubbles,<br>no sides.</h2>
+          <p class="ja">吹き出しで<wbr>向かい合わない。<wbr>どちらの<wbr>言葉も<wbr>同じ側に、<wbr>同じ重さで<wbr>並ぶ。<wbr>返事も、<wbr>リアクションも、<wbr>長押しで<wbr>選ぶ。</p>
+          <p class="en">Nothing faces off. Both people’s words line up on the same side, with the same weight. Hold a line to reply or react.</p>
+        </div>
+        <video id="film" src="img/talk.mp4" poster="img/talk.webp" width="884" height="1056" muted loop playsinline preload="metadata" aria-label="funi: 着いた？ / いま駅。改札の前にいる / あと3分で行く。寒いから中で待ってて"></video>
+      </div>
+
+      <figure class="fade">
+        <img src="img/fading.webp" width="960" height="1242" loading="lazy" alt="funi の会話。いちばん古い日の言葉だけが薄くなり、「あと1日で消えます」と出ている">
+        <p class="ja">消える<wbr>前の日。<wbr>文字の<wbr>濃さが、<wbr>そのまま<wbr>残り時間に<wbr>なっている。</p>
+        <p class="en">The day before it goes. How faint a line looks is how little time it has left.</p>
+      </figure>
+
+      <div class="moods">
+        <h2 lang="en">Twenty<br>small moods.</h2>
+        <ul id="moods" role="img" aria-label="20 stamps">
+          <li style="--i:0"><img src="img/s-00.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:1"><img src="img/s-01.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:2"><img src="img/s-02.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:3"><img src="img/s-03.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:4"><img src="img/s-04.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:5"><img src="img/s-05.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:6"><img src="img/s-06.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:7"><img src="img/s-07.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:8"><img src="img/s-08.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:9"><img src="img/s-09.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:10"><img src="img/s-10.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:11"><img src="img/s-11.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:12"><img src="img/s-12.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:13"><img src="img/s-13.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:14"><img src="img/s-14.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:15"><img src="img/s-15.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:16"><img src="img/s-16.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:17"><img src="img/s-17.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:18"><img src="img/s-18.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+          <li style="--i:19"><img src="img/s-19.webp" width="264" height="264" loading="lazy" draggable="false" alt=""></li>
+        </ul>
+        <p class="ja">スタンプは<wbr>20種類。<wbr>送った人の<wbr>色で<wbr>届く。<wbr>自分の<wbr>写真や<wbr>絵を、<wbr>スタンプに<wbr>足すことも<wbr>できる。</p>
+        <p class="en">Twenty stamps, each arriving in the colour of whoever sent it. You can add your own photos and drawings too.</p>
+      </div>
+
+      <div class="keeps">
+        <h2 lang="en">What it keeps,<br>and what it doesn’t.</h2>
+        <dl>
+          <div><dt class="ja">つながり方</dt><dt class="en">Pairing</dt>
+            <dd class="ja">登録は<wbr>無い。<wbr>QRを<wbr>一度だけ<wbr>読み、<wbr>双方の<wbr>画面に<wbr>同じ4つの<wbr>絵が<wbr>並ぶことを<wbr>確かめる。</dd>
+            <dd class="en">No account. One QR code, then both people check that the same four pictures appear on both screens.</dd></div>
+          <div><dt class="ja">届き方</dt><dt class="en">Delivery</dt>
+            <dd class="ja">言葉も<wbr>写真も、<wbr>端末の中で<wbr>暗号にしてから、<wbr>Torを<wbr>通して<wbr>公開の<wbr>中継に<wbr>預ける。<wbr>自前の<wbr>サーバは<wbr>無い。</dd>
+            <dd class="en">Words and photos are encrypted on the device, then left with public relays through Tor. There is no server of our own.</dd></div>
+          <div><dt class="ja">残り方</dt><dt class="en">Keeping</dt>
+            <dd class="ja">読めるのは、<wbr>双方の<wbr>端末の<wbr>中だけ。<wbr>7日で<wbr>消える。</dd>
+            <dd class="en">Readable only on the two people’s own devices, for seven days.</dd></div>
+          <div><dt class="ja">声</dt><dt class="en">Voice</dt>
+            <dd class="ja">相手と<wbr>直接<wbr>つなぐ。<wbr>そのため、<wbr>相手と<wbr>Cloudflareには<wbr>IPアドレスが<wbr>見える。</dd>
+            <dd class="en">Connects directly, so the other person and Cloudflare can see your IP address.</dd></div>
+          <div><dt class="ja">動くもの</dt><dt class="en">Runs on</dt>
+            <dd class="ja">iPhone（iOS 26）と Mac（macOS 26）。</dd>
+            <dd class="en">iPhone with iOS 26, Mac with macOS 26.</dd></div>
+          <div><dt class="ja">作り</dt><dt class="en">Built with</dt>
+            <dd class="ja">SwiftUI、WebRTC、Nostr、Tor。</dd>
+            <dd class="en">SwiftUI, WebRTC, Nostr and Tor.</dd></div>
+          <div><dt class="ja">まだのこと</dt><dt class="en">Not yet</dt>
+            <dd class="ja">通知は<wbr>無い。<wbr>暗号は、<wbr>専門家の<wbr>検査を<wbr>まだ<wbr>受けていない。<wbr>いまも<wbr>試作の<wbr>途中。</dd>
+            <dd class="en">No notifications. The cryptography has not been reviewed by an outside expert. It is still a prototype.</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="end" id="end">
+    <h2 lang="en">Private use.</h2>
+    <p class="ja">個人で<wbr>使うために<wbr>作った<wbr>アプリです。<br>一般には<wbr>配布していません。</p>
+    <p class="en">Made for personal use. It is not publicly available.</p>
+    <footer class="foot"><p>funi</p><p>2026</p></footer>
+  </section>
+</main>
+
+<script src="scene.js?v=1"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)}, R=document.documentElement;
+var cv=$('c'), story=$('story'), stage=$('stage'), sheet=$('sheet'), end=$('end'), film=$('film'), say=$('say'), top_=document.querySelector('.top');
+var caps=[].slice.call(document.querySelectorAll('.cap')), tabs=[].slice.call($('tabs').children);
+var LAST=caps.length-1;
+
+/* スタンプ */
+(function(){
+  var ul=$('moods');
+  [].forEach.call(ul.children,function(li){
+    function up(){ if(!li.classList.contains('dn')) return; li.classList.remove('dn'); li.classList.remove('up'); void li.offsetWidth; li.classList.add('up'); }
+    li.addEventListener('pointerdown',function(){li.classList.add('dn')}); ['pointerup','pointerleave','pointercancel'].forEach(function(e){li.addEventListener(e,up)}); });
+  if(!('IntersectionObserver' in window)){ ul.classList.add('seen'); return; }
+  new IntersectionObserver(function(e,o){ if(e[0].isIntersecting){ul.classList.add('seen');o.disconnect();} },{rootMargin:'0px 0px -12% 0px'}).observe(ul);
+})();
+
+/* 止める／動かす。粒と動画の両方 */
+var mq=matchMedia('(prefers-reduced-motion:reduce)'), calm=mq.matches, S=null, filmSeen=false;
+function playFilm(){ if(filmSeen&&!calm){ var p=film.play(); if(p&&p.catch) p.catch(function(){}); } else film.pause(); }
+function setCalm(v){ calm=v; R.classList.toggle('calm',v); var b=$('stop');
+  b.children[0].textContent=v?'動かす':'止める'; b.children[1].textContent=v?'Play':'Pause';
+  if(S){ S.calm(v); dirty=true; wake(); } playFilm(); }
+$('stop').addEventListener('click',function(){setCalm(!calm)});
+if(mq.addEventListener) mq.addEventListener('change',function(){setCalm(mq.matches)});
+if('IntersectionObserver' in window) new IntersectionObserver(function(e){filmSeen=e[0].isIntersecting;playFilm();},{threshold:.2}).observe(film);
+
+/* ことば */
+$('lang').addEventListener('click',function(){ var l=R.dataset.l==='ja'?'en':'ja', y=anchor(); R.dataset.l=l; R.lang=l;
+  try{localStorage.setItem('funi-lang',l)}catch(e){} if(y) scrollBy(0,y.el.getBoundingClientRect().top-y.top); });
+function anchor(){ // 文の長さが変わっても、読んでいた所を動かさない
+  var l=sheet.querySelectorAll('h2,dl>div,figure,video'); for(var i=0;i<l.length;i++){ var t=l[i].getBoundingClientRect(); if(t.bottom>90) return t.top<innerHeight?{el:l[i],top:t.top}:null; } return null; }
+
+/* スクロールの位置 → 場面 */
+var p=0, shown=-1, mode=0, dirty=true, landed=false;
+function step(){ return (story.offsetHeight-stage.offsetHeight*1.6)/LAST; } // 最後の場面のあとに、読む間を0.6画面ぶん
+function read(){
+  p=Math.max(0,Math.min(LAST,scrollY/step()));
+  var r=sheet.getBoundingClientRect(), k=Math.round(p), on=(Math.abs(p-k)<.36||p<=0||p>=LAST)&&r.top>innerHeight*.72?k:-1;
+  top_.classList.toggle('on',r.top<70&&r.bottom>50);
+  if(on!==shown){ shown=on; caps.forEach(function(c,i){c.classList.toggle('on',i===on)}); }
+  tabs.forEach(function(b,i){ if(i===k) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
+  if(!S) return;
+  var m=r.top+r.height/2<innerHeight/2?1:0;
+  if(m!==mode){ mode=m; landed=false; S.set(m?7:p); S.settle(); if(m&&!calm) S.enter(); }
+  if(!mode) S.set(p);
+  dirty=true; wake();
+}
+tabs.forEach(function(b,i){ b.addEventListener('click',function(){ scrollTo({top:Math.round(i*step()),behavior:calm?'auto':'smooth'}); }); });
+document.querySelector('.name').addEventListener('click',function(e){ e.preventDefault(); scrollTo({top:0,behavior:calm?'auto':'smooth'}); });
+addEventListener('scroll',read,{passive:true}); addEventListener('resize',read);
+
+/* 粒を描く */
+S=window.funiScene?window.funiScene(cv,{calm:calm,scale:1.5}):null;
+if(!S){ R.classList.add('nogl'); }
+var run=false, prev=0, cut=-1, first=true;
+function seen(){ if(document.hidden) return false; var r=sheet.getBoundingClientRect(); return r.top>0||r.bottom<innerHeight; }
+function wake(){ if(S&&!run&&seen()){ run=true; prev=0; requestAnimationFrame(tick); } }
+function tick(t){
+  if(!seen()){ run=false; return; }
+  var raw=prev?t-prev:16; prev=t; var dt=raw/1000;
+  if(calm){ // 止めているときは、場面が変わったときだけ、ふっと差し替える
+    var k=mode?7:Math.round(p);
+    if(k!==cut&&cut>=0){ cut=k; cv.classList.add('cut'); setTimeout(function(){S.settle();S.frame(0);cv.classList.remove('cut');sayAt();},170); }
+    else { cut=k; if(dirty) S.frame(0); dirty=false; }
+    run=false;
+  } else {
+    cut=-1;
+    if(mode&&!landed){ var r=end.getBoundingClientRect(); if(r.top<innerHeight*.45||r.bottom<=innerHeight+2){landed=true;} S.frame(0); }
+    else S.frame(dt);
+    if(raw<200) S.budget(raw);
+    requestAnimationFrame(tick);
+  }
+  if(first){ first=false; cv.classList.add('on'); }
+  sayAt();
+}
+function sayAt(){
+  var on=!mode&&Math.abs(p-3)<.3; say.classList.toggle('on',on); if(!on) return;
+  var h=S.headB(); if(!h) return; var w=say.offsetWidth, x=Math.max(16,Math.min(cv.clientWidth-w-16,h.x-w/2));
+  say.style.transform='translate('+x.toFixed(1)+'px,'+(h.y-say.offsetHeight-14).toFixed(1)+'px)';
+}
+document.addEventListener('visibilitychange',wake);
+
+/* 指とポインタ */
+if(S){
+  var pen=null;
+  function free(e){ return !(e.target.closest&&e.target.closest('a,button,video,.sheet')); }
+  addEventListener('pointermove',function(e){ if(e.pointerType==='touch'&&!pen) return; S.pointer(e.clientX,e.clientY,free(e)?1:0); R.style.cursor=!calm&&free(e)&&S.hit(e.clientX,e.clientY)?(pen?'grabbing':'grab'):''; },{passive:true});
+  addEventListener('pointerdown',function(e){ if(!free(e)||calm) return; pen=true; S.pointer(e.clientX,e.clientY,1); if(S.poke(e.clientX,e.clientY)) R.style.cursor='grabbing'; },{passive:true});
+  ['pointerup','pointercancel'].forEach(function(n){ addEventListener(n,function(e){ pen=null; R.style.cursor=''; if(e.pointerType==='touch') S.pointer(e.clientX,e.clientY,0); },{passive:true}); });
+  document.addEventListener('pointerleave',function(){S.pointer(0,0,0)});
+  cv.addEventListener('webglcontextlost',function(){ R.classList.add('nogl'); });
+}
+if(calm) setCalm(true);
+read();
+if(S&&!calm&&scrollY<8){ S.enter(); }
+})();
+</script>
+</body>
+</html>
