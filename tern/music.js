@@ -1,7 +1,7 @@
 /*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 作曲。録ったループは使わず、ジャンルごとの「文法」から毎回その場で4小節を書く。
 // ここは音を鳴らさない。「何を・いつ・どれくらい」の表だけを返す。
-import { ADDED } from './genres.js?v=8a0cd5e375';
+import { ADDED } from './genres.js?v=89c7976a05';
 const Q = { m: [0, 3, 7], M: [0, 4, 7], m7: [0, 3, 7, 10], m9: [0, 3, 7, 10, 14], M7: [0, 4, 7, 11], M9: [0, 4, 7, 11, 14], d7: [0, 4, 7, 10], d9: [0, 4, 7, 10, 14], d13: [0, 4, 10, 14, 21], alt: [0, 4, 10, 13, 20], h7: [0, 3, 6, 10], o7: [0, 3, 6, 9], s4: [0, 5, 7, 10], m6: [0, 3, 7, 9] };
 const MIN = [0, 2, 3, 5, 7, 8, 10], DOR = [0, 2, 3, 5, 7, 9, 10], MAJ = [0, 2, 4, 5, 7, 9, 11], PEN = [0, 3, 5, 7, 10], PHR = [0, 1, 3, 5, 7, 8, 10], ACI = [0, 1, 3, 5, 7, 10];
 

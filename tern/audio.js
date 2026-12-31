@@ -1,15 +1,18 @@
 /*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 音。声と自分で載せた曲のほかは、全部その場で合成する。
 // 流れ：楽器の束 → ジャンルの色 → SCREAM（つまみのギュイーン）→ 皿（scratch.js）→ 天井 → 出口
-import { Reel, PARTS } from './reel.js?v=8a0cd5e375';
-import { GENRES, TAPES, Composer } from './music.js?v=8a0cd5e375';
-import { ADDED } from './genres.js?v=8a0cd5e375';
-import { makeScratch } from './scratch.js?v=8a0cd5e375';
-import { BANK, CUES } from './voice.js?v=8a0cd5e375';
-import { MORE, TAKES } from './sounds.js?v=8a0cd5e375';
+import { Reel, PARTS } from './reel.js?v=89c7976a05';
+import { GENRES, TAPES, Composer } from './music.js?v=89c7976a05';
+import { ADDED } from './genres.js?v=89c7976a05';
+import { makeScratch } from './scratch.js?v=89c7976a05';
+import { BANK, CUES } from './voice.js?v=89c7976a05';
+import { MORE, TAKES } from './sounds.js?v=89c7976a05';
+import { GIRLS, GTAKES } from './girls.js?v=89c7976a05';
 let shift = 0; // 録音の曲（DEEP）を速く・遅く回した時、一緒に鳴る音の高さも同じだけ動かす（半音）
 const hz = m => 440 * 2 ** ((m + shift - 69) / 12), rnd = () => Math.random() * 2 - 1, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-export const VOICES = { ahh: 'AHH', fresh: 'FRESH', awyeah: 'AW YEAH', ohyeah: 'OH YEAH', moon: 'TO THE MOON', step: 'ONE SMALL STEP', houston: 'HOUSTON', liftoff: 'LIFT OFF' };
+export const VOICES = { ahh: 'AHH', fresh: 'FRESH', awyeah: 'AW YEAH', ohyeah: 'OH YEAH', moon: 'TO THE MOON', step: 'ONE SMALL STEP', houston: 'HOUSTON', liftoff: 'LIFT OFF', hey: 'HEY!', letsgo: "LET'S GO!", wow: 'WOW', lalala: 'LA LA LA', oohbaby: 'OOH BABY', dropbeat: 'DROP THE BEAT', giggle: 'GIGGLE' };
+// ジャンルごとの声の顔ぶれ。無ければ SHORT と ALLV。AI の合いの手とスクラッチもここから選ぶ
+export const CAST = { kpop: { short: ['HEY!', "LET'S GO!", 'WOW', 'HEY HEY', 'GIGGLE'], all: Object.keys(GTAKES) } };
 // 声の引き出し。short＝合いの手に向く短い声、ALLV＝全部
 export const SHORT = ['AHH', 'FRESH', 'OH YEAH', 'YEAH', 'HEY', 'YO', 'YO, LOW', 'WOOH', "LET'S GO", 'TURN IT UP'], ALLV = [...SHORT, 'AW YEAH', 'DROP THE BASS', 'IN THE MIX', 'WELCOME TO RAVE', 'LOOO', 'CHOIR', 'TO THE MOON', 'ONE SMALL STEP', 'HOUSTON', 'LIFT OFF'];
 // 声の鳴らし方。同じ声でも、毎回ちがう出方をする
@@ -102,11 +105,13 @@ export class Sound {
     this.dust = g(0); loop(cr, this.dust); this.dust.connect(this.pre);
     this.kits = {}; this.common = this.bufs(COMMON()); this.kit(this.g);
     try { const bin = atob(BANK), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i); this.bank = await C.decodeAudioData(u.buffer); this.pickWax('AHH') } catch { this.bank = null }
+    this.girlsIn = (async () => { try { const s = atob(GIRLS), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); this.girls = await C.decodeAudioData(u.buffer) } catch { this.girls = null } })();
     this.moreIn = (async () => { try { const s = atob(MORE), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); this.more = await C.decodeAudioData(u.buffer); this.real(); this.shower = g(0); this.shower.connect(B.fx); this.rain = {}; for (const [n, side, wet, sh] of BEDS) { const w = C.createBuffer(1, TAKES[n][1] * this.more.sampleRate | 0, this.more.sampleRate), x = C.createStereoPanner(); w.copyToChannel(this.cue(n).subarray(0, w.length), 0); x.pan.value = side; loop(w, x); x.connect(this.rain[n] = g(0)).connect(B.nature); this.send(this.rain[n], this.rev, wet); this.send(x, this.shower, sh) } if (this.running) this.levels() } catch { this.more = null } })();
     this.look(0); this.levels();
   }
   // 声・水・雷のありか。[波形, 始まり, 長さ]
-  take(n) { return CUES[n] && this.bank ? [this.bank, ...CUES[n]] : TAKES[n] && this.more ? [this.more, ...TAKES[n]] : null }
+  take(n) { return CUES[n] && this.bank ? [this.bank, ...CUES[n]] : TAKES[n] && this.more ? [this.more, ...TAKES[n]] : GTAKES[n] && this.girls ? [this.girls, ...GTAKES[n]] : null }
+  get short() { return CAST[this.g]?.short || SHORT } get lines() { return CAST[this.g]?.all || ALLV }
   // 切れ端を1つ鳴らす。from と len は秒、rate は速さ＝高さ
   bit(n, t, { rate = 1, from = 0, len = 9, g = .75, dly = 0, rv = 0, back = false, out = this.b.fx, hp = 120, pan = 0 } = {}) {
     if (pan) { const x = this.c.createStereoPanner(); x.pan.value = pan; x.connect(out); out = x }
@@ -114,7 +119,7 @@ export class Sound {
     len = Math.min(len, l - from); if (len <= .01) return 0; const s = this.c.createBufferSource(), d = len / rate, e = this.hold(t, .003, g, d - .012, .012, out); s.buffer = buf; s.playbackRate.value = rate; s.connect(this.filt('highpass', hp, .6, e)); if (dly) this.send(e, this.dly, dly); if (rv) this.send(e, this.rev, rv); s.start(t, a + from, len + .02); return d }
   // 声を、サイコロで決めた鳴らし方で出す
   // AI のスクラッチ：手の動き（どこからどこへ、何歩で）から波形を作り、拍にぴったり置く。返り値の v は1秒100点の皿の速さで、画面の皿と絵がこれに合わせて動く
-  cutUp(n = dice(SHORT), art = dice(CUTS), t = this.c?.currentTime + .004, steps = 8, g = .95) {
+  cutUp(n = dice(this.short), art = dice(CUTS), t = this.c?.currentTime + .004, steps = 8, g = .95) {
     const T = this.c && this.take(n); if (!T) return null; const x = this.cue(n), xr = T[0].sampleRate, R = this.c.sampleRate, st = this.st, N = Math.ceil((steps + 5) * st * R), b = this.c.createBuffer(1, N, R), y = b.getChannelData(0), v = new Float32Array(Math.ceil(N / R * 100) + 1);
     let a0 = 0, pk = 0; for (const s of x) pk = Math.max(pk, Math.abs(s)); while (a0 < x.length && Math.abs(x[a0]) < pk * .12) a0++; const len = x.length / xr, s0 = a0 / xr, D = Math.min(.3, (len - s0) * .7), M = [];
     // 1手＝[何歩目, 長さ, どこから, どこへ, つまみの切り方]
@@ -127,7 +132,7 @@ export class Sound {
     const s = this.c.createBufferSource(), e = this.G(g * .8), h = this.filt('highpass', 150, .7, e); s.buffer = b; s.connect(h); e.connect(this.b.fx); this.send(e, this.dly, .16); this.send(e, this.rev, .1); s.start(t);
     this.q.push({ t, p: 'shot', v: 'voice', g: 1, say: n, art, loud: true }); return { n, art: steps > 8 ? art + ' ' + other : art, t, v, end: t + (steps + 1) * st, stop: () => { const c = this.c.currentTime; e.gain.setTargetAtTime(0, c, .008); s.stop(c + .06) } };
   }
-  speak(n = dice(SHORT), art = dice(ARTS), t = this.c?.currentTime + .004, out = this.b?.fx, g = .8) {
+  speak(n = dice(this.short), art = dice(ARTS), t = this.c?.currentTime + .004, out = this.b?.fx, g = .8) {
     const T = this.c && this.take(n); if (!T) return null; const L = T[2], st = this.st, o = { out, g, dly: .22, rv: .15 }, B = (x, p = {}) => this.bit(n, t + x, { ...o, ...p }), c = this.comp.at(this.bar % 4, 0), up = i => { const m = ((c.tones[i % c.tones.length] - c.r + 12) % 12) + 12 * (i / c.tones.length | 0); return 2 ** ((m > 9 ? m - 12 : m) / 12) };
     if (L > 1.3 && ['STUTTER', 'BUILD UP', 'SUNG', 'CHOIR'].includes(art)) art = dice(['ECHO', 'LOW', 'GATED', 'CHOPPED']);
     if (art == 'STRAIGHT') B(0); if (art == 'ECHO') B(0, { dly: 1, rv: .6, len: Math.min(L, .9) }); if (art == 'LOW') B(0, { rate: .62, rv: .4, g: g * 1.1 }); if (art == 'HIGH') { B(0, { rate: 1.5 }); B(st * 3, { rate: 1.5, g: g * .6 }) }
@@ -149,7 +154,7 @@ export class Sound {
   kit(g) { const k = GENRES[g].kit; return this.kits[k] ||= this.bufs(KITS[k]()) }
   async initScratch() {
     const C = this.c;
-    try { await C.audioWorklet.addModule(new URL('scratch.js?v=8a0cd5e375', import.meta.url)); this.scr = new AudioWorkletNode(C, 'scratch', { outputChannelCount: [2] }); this.scr.port.onmessage = e => this.disc = e.data; this.tape = d => this.scr.port.postMessage(d) }
+    try { await C.audioWorklet.addModule(new URL('scratch.js?v=89c7976a05', import.meta.url)); this.scr = new AudioWorkletNode(C, 'scratch', { outputChannelCount: [2] }); this.scr.port.onmessage = e => this.disc = e.data; this.tape = d => this.scr.port.postMessage(d) }
     catch { const s = makeScratch(C.sampleRate); this.scr = C.createScriptProcessor(512, 2, 2); this.scr.onaudioprocess = e => { const i = e.inputBuffer, o = e.outputBuffer; s.run(i.getChannelData(0), i.getChannelData(1), o.getChannelData(0), o.getChannelData(1)); this.disc = s.state() }; this.tape = d => s.set(d) }
     this.disc = [0, 0, 0, 0, 0];
   }
