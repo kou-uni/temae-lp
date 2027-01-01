@@ -75,7 +75,7 @@ body.live header,body.live #hud{opacity:1!important;translate:none!important}bod
 .live #stage{inset:calc(52px + var(--st)) 16px auto auto;width:calc(min(26dvh,42vw)*.6667);height:min(26dvh,42vw);object-fit:cover;z-index:3;box-shadow:0 0 0 1px #ffffff59,0 14px 40px #000;transition:width .3s cubic-bezier(.2,0,0,1),height .3s cubic-bezier(.2,0,0,1),inset .3s cubic-bezier(.2,0,0,1)}
 .live.big #stage{inset:0;width:100%;height:100%;z-index:5}
 #hud{inset:0;padding:calc(52px + var(--st)) 16px max(14px,env(safe-area-inset-bottom));background:radial-gradient(120% 50% at 50% 0,#23272d,#050607 70%);grid-template-rows:min(26dvh,42vw) minmax(0,1fr) auto auto;gap:10px;transition:none}
-#hud>.row{display:grid;align-content:space-between;justify-items:start;gap:4px;width:calc(100% - min(26dvh,42vw)*.6667 - 14px)}#hud>.row>.end{margin:0}#genres{overflow-x:auto;max-width:100%;scrollbar-width:none;gap:18px;-webkit-mask:linear-gradient(90deg,#000 82%,#0000)}#genres button{font-size:30px;padding:4px 0 8px}#play{height:46px;width:128px}.seg button{padding:9px 8px;font-size:13px}.seg small{font-size:12px;margin-right:4px}
+#hud>.row{display:grid;align-content:space-between;justify-items:start;gap:4px;width:calc(100% - min(26dvh,42vw)*.6667 - 14px)}#hud>.row>.end{margin:0}#genres{overflow-x:auto;max-width:100%;scrollbar-width:none;gap:18px;-webkit-mask:linear-gradient(90deg,#000 82%,#0000)}#genres::after{content:"";flex:0 0 14%}#genres button{font-size:30px;padding:4px 0 8px}#play{height:46px;width:128px}.seg button{padding:9px 8px;font-size:13px}.seg small{font-size:12px;margin-right:4px}
 .tools{position:fixed;top:var(--st);right:36px;height:52px;z-index:4;gap:0}.tools .btn{height:52px;border:0;padding:0 9px;font-size:13px;font-weight:400;letter-spacing:.06em}#rec,#golive,.modes{display:none}
 #platter{display:block;position:relative;justify-self:center;align-self:center;height:min(100%,78vw);aspect-ratio:1;max-width:100%;touch-action:none;margin-right:64px}
 #faders{display:grid;grid-row:4;grid-template-columns:1.7fr 1fr;gap:22px}#two{display:none!important}#faders .fd{display:none}#faders .fd:is([data-f=hands],[data-f=volume]){display:block}#faders .fd[data-f=filter]{display:block;position:absolute;right:16px;width:52px;top:calc(52px + var(--st) + min(26dvh,42vw) + 14px);height:min(34dvh,60vw);cursor:ns-resize}
@@ -122,4 +122,4 @@ body.live header,body.live #hud{opacity:1!important;translate:none!important}bod
 </section>
 <input id="file" type="file" accept="audio/*,video/*" hidden><video id="pip" muted playsinline></video>
 <button id="onair" aria-label="On air, open stream controls"><i></i><span>ON AIR 0</span></button><div id="msg" role="status"></div><div id="plain" hidden></div><div id="wake" hidden>TOUCH ONCE<small>The browser is holding the sound until you do.</small></div>
-<script type="module" src="main.js?v=89c7976a05"></script></body></html>
+<script type="module" src="main.js?v=29c851fa40"></script></body></html>

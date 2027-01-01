@@ -1,13 +1,13 @@
 /*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 舞台。手（DJ 台・指・鍵盤）、AI、脳波、部屋、Vault の5つをつなぎ、音と絵へ渡す。
 // ?sec=5 で録画の長さ、window.__dj は試験の入口。
-import { Sound, VOICES, ARTS, CUTS } from './audio.js?v=89c7976a05';
-import { GENRES, ORDER } from './music.js?v=89c7976a05';
-import { WAYS, SUITS } from './ways.js?v=89c7976a05';
-import { ADDED } from './genres.js?v=89c7976a05';
-import { Visual, WORLDS, LOOKS, FLOCK } from './vj.js?v=89c7976a05';
-import { track, trackPlay } from './track.js?v=89c7976a05';
-import { Deck, FN, OWNER, isPad } from './deck.js?v=89c7976a05';
+import { Sound, VOICES, ARTS, CUTS } from './audio.js?v=29c851fa40';
+import { GENRES, ORDER } from './music.js?v=29c851fa40';
+import { WAYS, SUITS } from './ways.js?v=29c851fa40';
+import { ADDED } from './genres.js?v=29c851fa40';
+import { Visual, WORLDS, LOOKS, FLOCK } from './vj.js?v=29c851fa40';
+import { track, trackPlay } from './track.js?v=29c851fa40';
+import { Deck, FN, OWNER, isPad } from './deck.js?v=29c851fa40';
 const $ = i => document.getElementById(i), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pick = a => a[Math.random() * a.length | 0], now = () => performance.now();
 const S = new Sound(), V = new Visual($('stage')), still = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matchMedia('(max-width:760px)');
 const later = (t, f) => setTimeout(f, Math.max(0, (t - S.c.currentTime) * 1000)), C = { bone: '#F4EAD8', ai: OWNER.AI, mind: OWNER.MIND, nature: OWNER.NATURE, vault: OWNER.VAULT, stage: OWNER.STAGE };
@@ -167,7 +167,7 @@ S.onStep = (step, t) => { const k = step % 16, d = S.bar - A.at; if (songOn?.say
 
 // ジャンルが替わったら、旋律を隠しているものを全部どけて、8小節は旋律を抜かせない
 function genre(g, t = S.c.currentTime) { track('genre', g); S.go(g); S.thin = S.half = S.mute = S.solo = -1; S.you.lead = true; borrowed = 0; A.sing = S.bar + 8; want = g; A.since = S.bar; newWay(); later(t, () => { V.ink(g); if (!songOn) V.home(g); V.shout(GENRES[g].name.toUpperCase(), C.bone, 2); paint() }) }
-const wantGenre = g => { if (S.running) { const my = ++wantN; S.kit(g); const on = () => my == wantN && S.atBar(t => my == wantN && genre(g, t)), w = S.ready(g); w ? w.then(on) : on() } else { S.go(g); V.ink(g) } want = g; paint() }; let want = 'hiphop', wantN = 0;
+const wantGenre = g => { if (S.running) { const my = ++wantN; S.kit(g); const on = () => my == wantN && S.atBar(t => my == wantN && genre(g, t)), w = S.ready(g); w ? w.then(on) : on() } else { S.go(g); S.bpm = GENRES[g].bpm * S.pitch; V.ink(g) } want = g; paint() }; let want = 'hiphop', wantN = 0;
 // まんなかのつまみ：回すとジャンル。LOAD 2 を押しながら回すと見た目、LOAD 1 を押しながら回すと Vault の旅
 const CLASSIC = document.documentElement.dataset.ui == 'classic'; const NEO = !!V.fl && !CLASSIC, lookName = () => LOOKS[NEO && !lookN ? FLOCK : lookN]; let lookN = 0, tuneTo = null, tuneT = 0, tuneQ = 0; const grip = {}; /* 見た目を替えても、絵のもと（FLOCK か版画か）は入口で決まったまま。替わるのは刷り方だけ */ const setLook = i => { lookN = (i % FLOCK + FLOCK) % FLOCK; fx.look = 0; skin(); tell('LOOK: ' + lookName()); mark('LOOK: ' + lookName(), C.stage); paint() };
 function tune(d) { tuneQ += d; if (Math.abs(tuneQ) < 1) return; const s = Math.sign(tuneQ); tuneQ = 0; for (const k of ['look', 'melody']) if (k in grip) grip[k] = 1; if ('look' in grip) return setLook(lookN + s); if ('melody' in grip) return travel(s);
@@ -200,7 +200,8 @@ function stage(bar, t) {
   if (b == 2 && K == 'insights') { S.crash(t); later(t, () => V.open(99)) } if (b == 3) { later(t, () => V.open(99)); if (K == 'questions') asked = !A.hold && S.v.hands > .06 }
 }
 let genreOn = null;  // 狭い画面では帯が横に長いので、いまのジャンルを見える所へ送る
-function markGenre(g) { document.body.classList.toggle('aero', !!ADDED[g]?.fx.aero); const box = $('genres'); for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.g == g); if (g == genreOn) return; genreOn = g; const b = [...box.children].find(b => b.dataset.g == g); if (b && box.scrollWidth > box.clientWidth) box.scrollTo({ left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }) }
+function markGenre(g, how = 'smooth') { document.body.classList.toggle('aero', !!ADDED[g]?.fx.aero); const box = $('genres'); for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.g == g); if (g == genreOn) return; genreOn = g; const b = [...box.children].find(b => b.dataset.g == g); if (b && box.scrollWidth > box.clientWidth) box.scrollTo({ left: b.offsetLeft - box.offsetLeft - (box.clientWidth - b.offsetWidth) / 2, behavior: how }) }
+const reMark = () => { const g = genreOn; if (g) { genreOn = null; markGenre(g, 'instant') } }; new ResizeObserver(reMark).observe($('genres')); document.fonts?.addEventListener?.('loadingdone', reMark);  // 帯が出た時、幅が変わった時、書体が届いた時に送り直す
 let lastSpell = null, trail = [], tq = 0;
 function travel(d) { if (!stars) return; tq += Math.abs(d); if (tq < 2) return; tq = 0; at = step1(at ?? 0); led = true; trail = [...trail, at].slice(-7); if (V.name != 'MEMORY') V.to(6); if (!songOn) V.cast({ path: trail }); tell('VAULT ' + String(at).padStart(4, '0')) }
 async function reveal() { if ($('plain').hidden == false) return $('plain').hidden = true; if (!lastSpell || !server) return tell('NOTHING TO DECRYPT'); try { const r = await (await fetch('reveal?id=' + lastSpell.id)).json(); if (!r.line) return; const b = $('plain'); b.replaceChildren(); for (const [k, v] of [['small', 'ONLY ON THIS SCREEN. NOT IN THE FILM.'], ['p', r.line], ['small', r.way.map((t, i) => (i ? lastSpell.kinds[i - 1] == 'echo' ? ' ┄ RECALLED ┄ ' : ' ─ LINKED ─ ' : '') + t).join('')], ['code', lastSpell.cipher.map(x => x.toString(16).padStart(2, '0')).join(' ')]]) { const x = document.createElement(k); x.textContent = v; b.append(x) } const o = document.createElement('a'); o.textContent = 'OPEN THIS NOTE'; o.href = r.open; o.onclick = e => e.stopPropagation(); b.append(o); b.hidden = false } catch { } }
@@ -239,7 +240,7 @@ function twoUI() {
   const B = two.beat, w = two.st != 'on'; $('t-n').textContent = two.st == 'listen' ? 'FINDING THE BEAT' : w ? 'WAITING FOR SOUND' : `${Math.round(B.bpm)} BPM${two.key ? '  ' + two.key.name : ''}`; $('t-s').textContent = two.st == 'listen' ? 'About six seconds' : w ? 'Press play in that tab' : 'Heard only in this room. Not in films or streams.';
   $('t-sync').setAttribute('aria-pressed', two.sync); $('t-in').setAttribute('aria-pressed', two.in); $('t-in').firstChild.textContent = two.in ? 'IN ' : 'OUT '; paint()
 }
-const loadTwo = () => import('./two.js?v=89c7976a05').then(m => { two = new m.Two(S, t => msg(t, 7000), twoUI); $('l-two').hidden = $('l-yt').hidden = false }).catch(() => { });
+const loadTwo = () => import('./two.js?v=29c851fa40').then(m => { two = new m.Two(S, t => msg(t, 7000), twoUI); $('l-two').hidden = $('l-yt').hidden = false }).catch(() => { });
 $('two').onclick = e => { const f = e.target.closest('button')?.dataset.t; if (f) { const t = two?.act(f); if (t) tell(t) } };
 
 // ── 皿：いちばん新しい60ミリ秒の動きを、レコードの速さに直す。手を止めれば止まり、離せば戻る
@@ -380,8 +381,10 @@ function frame(n) {
 
 // ── 起きる
 for (let i = 0; i < BUF; i++) fake(); for (let i = 0; i < 12; i++) bands(); padsUI(); for (const k of ['hands', 'filter', 'melt', 'accident', 'nature', 'volume']) face(k, S.v[k] ?? .35); S.set('accident', .35); skin();
+// 始まりのジャンルは、開くたびに選ぶ。前に開いたときと同じものは続けない。録音の曲なら最初の8小節を先に取っておく（START で待たせない）
+{ let last = null; try { last = localStorage.getItem('tern-first') } catch { } const g = pick(ORDER.filter(x => x != last)); try { localStorage.setItem('tern-first', g) } catch { } wantGenre(g); V.home(g); if (GENRES[g].tape) fetch(`${g}/${String(S.comp.pos >> 3).padStart(2, '0')}.mp3`).then(r => r.arrayBuffer()).catch(() => { }) }
 const home = /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // よその人のページでは、台を使う許可を開いた瞬間に求めない
 if (home) deck.open(); else { $('port').lastElementChild.textContent = 'CONNECT A DECK'; $('port').onclick = () => deck.port || deck.open() }
 if (home) try { const h = await (await fetch('health')).json(); server = h.app == 'brain-dj' && h.v >= 2; if (server) { loadTwo(); const ai = async h => { $('w-ai').textContent = h.dj && h.laya ? 'DJ model and Laya' : h.dj ? 'DJ model' : 'Waking up'; if (!(h.dj && h.laya) && ai.n++ < 20) setTimeout(async () => { try { ai(await (await fetch('health')).json()) } catch { } }, 2000); else if (!h.dj) $('w-ai').textContent = 'House rules' }; ai.n = 0; ai(h); if (h.vault) { $('w-vb').hidden = false; $('w-vault').textContent = `${h.vault} notes, locked`; sky(await (await fetch('map')).json()) } const room = async () => { try { const r = await (await fetch('room')).json(); if (r.temp != null && r.age < 7200) { S.air = r; const t = `${r.temp.toFixed(1)}°C  ${Math.round(r.hum)}%`; $('w-room').textContent = t; document.querySelector('.fd[data-f=nature] span+span').textContent = t } } catch { } }; room(); setInterval(room, 60000) } } catch { }
-if (server) { $('golive').hidden = false; airLook() } if (!server) { try { table = await (await fetch('plans.json?v=89c7976a05')).json(); $('w-ai').textContent = 'Plans by our DJ model' } catch { } $('rec').hidden = true; $('todeck').hidden = !home; $('lead').innerHTML = 'You, an AI, a simulated brain and the wind.<br>One record, never the same twice.'; $('finet').hidden = home } if (!stars) sky(fakeSky());
+if (server) { $('golive').hidden = false; airLook() } if (!server) { try { table = await (await fetch('plans.json?v=29c851fa40')).json(); $('w-ai').textContent = 'Plans by our DJ model' } catch { } $('rec').hidden = true; $('todeck').hidden = !home; $('lead').innerHTML = 'You, an AI, a simulated brain and the wind.<br>One record, never the same twice.'; $('finet').hidden = home } if (!stars) sky(fakeSky());
 window.__dj = { get two() { return two }, get since() { return [aired - spokeAt, gap()] }, wait(s) { aired += s }, clutch, tune, grip, voice, hook, setLook, get want() { return want }, get lookN() { return lookN }, S, V, A, brain, deck, act, knob, marks: () => marks, get heat() { return heat }, set heat(v) { heat = v }, get live() { return live }, get air() { return air }, airOn, airOff, get server() { return server }, spell, jog, ask, peak, get song() { return songOn }, get said() { return told[0] } };

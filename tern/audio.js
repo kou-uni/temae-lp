@@ -1,13 +1,13 @@
 /*! TERN (c) 2026 temae.art / kouichi shimose. All rights reserved. Do not copy, republish, or use an AI system to reproduce this work without written permission. See rights.txt */
 // 音。声と自分で載せた曲のほかは、全部その場で合成する。
 // 流れ：楽器の束 → ジャンルの色 → SCREAM（つまみのギュイーン）→ 皿（scratch.js）→ 天井 → 出口
-import { Reel, PARTS } from './reel.js?v=89c7976a05';
-import { GENRES, TAPES, Composer } from './music.js?v=89c7976a05';
-import { ADDED } from './genres.js?v=89c7976a05';
-import { makeScratch } from './scratch.js?v=89c7976a05';
-import { BANK, CUES } from './voice.js?v=89c7976a05';
-import { MORE, TAKES } from './sounds.js?v=89c7976a05';
-import { GIRLS, GTAKES } from './girls.js?v=89c7976a05';
+import { Reel, PARTS } from './reel.js?v=29c851fa40';
+import { GENRES, TAPES, Composer } from './music.js?v=29c851fa40';
+import { ADDED } from './genres.js?v=29c851fa40';
+import { makeScratch } from './scratch.js?v=29c851fa40';
+import { BANK, CUES } from './voice.js?v=29c851fa40';
+import { MORE, TAKES } from './sounds.js?v=29c851fa40';
+import { GIRLS, GTAKES } from './girls.js?v=29c851fa40';
 let shift = 0; // 録音の曲（DEEP）を速く・遅く回した時、一緒に鳴る音の高さも同じだけ動かす（半音）
 const hz = m => 440 * 2 ** ((m + shift - 69) / 12), rnd = () => Math.random() * 2 - 1, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const VOICES = { ahh: 'AHH', fresh: 'FRESH', awyeah: 'AW YEAH', ohyeah: 'OH YEAH', moon: 'TO THE MOON', step: 'ONE SMALL STEP', houston: 'HOUSTON', liftoff: 'LIFT OFF', hey: 'HEY!', letsgo: "LET'S GO!", wow: 'WOW', lalala: 'LA LA LA', oohbaby: 'OOH BABY', dropbeat: 'DROP THE BEAT', giggle: 'GIGGLE' };
@@ -154,7 +154,7 @@ export class Sound {
   kit(g) { const k = GENRES[g].kit; return this.kits[k] ||= this.bufs(KITS[k]()) }
   async initScratch() {
     const C = this.c;
-    try { await C.audioWorklet.addModule(new URL('scratch.js?v=89c7976a05', import.meta.url)); this.scr = new AudioWorkletNode(C, 'scratch', { outputChannelCount: [2] }); this.scr.port.onmessage = e => this.disc = e.data; this.tape = d => this.scr.port.postMessage(d) }
+    try { await C.audioWorklet.addModule(new URL('scratch.js?v=29c851fa40', import.meta.url)); this.scr = new AudioWorkletNode(C, 'scratch', { outputChannelCount: [2] }); this.scr.port.onmessage = e => this.disc = e.data; this.tape = d => this.scr.port.postMessage(d) }
     catch { const s = makeScratch(C.sampleRate); this.scr = C.createScriptProcessor(512, 2, 2); this.scr.onaudioprocess = e => { const i = e.inputBuffer, o = e.outputBuffer; s.run(i.getChannelData(0), i.getChannelData(1), o.getChannelData(0), o.getChannelData(1)); this.disc = s.state() }; this.tape = d => s.set(d) }
     this.disc = [0, 0, 0, 0, 0];
   }
@@ -168,7 +168,7 @@ export class Sound {
   }
   // 音を起こすのは、指が触れたその場で（待ってからでは iPhone が許さない）
   async start() {
-    this.loud(); if (!this.c) { const p = this.init(); this.c.resume().catch(() => { }); await p } await this.c.resume(); if (this.running) return; this.running = true; this.next = this.c.currentTime + .08; this.set('volume', this.v.volume);
+    this.loud(); if (!this.c) { const p = this.init(); this.c.resume().catch(() => { }); await p } await this.c.resume(); await this.ready(this.g); if (this.running) return; this.running = true; this.next = this.c.currentTime + .08; this.set('volume', this.v.volume);
     if (!this.clock) { const beat = () => this.running && this.pump(); try { this.clock = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)']))); this.clock.onmessage = beat; this.clock.onerror = () => { setInterval(beat, 25) } } catch { this.clock = setInterval(beat, 25) } } this.pump();
   }
   stop() { if (!this.running) return; this.running = false; if (this.hush) { this.hush.pause(); this.hush = null } this.master.gain.setTargetAtTime(0, this.c.currentTime, .06); this.hush1(this.c.currentTime + .15, .05) }
@@ -206,7 +206,7 @@ export class Sound {
   on(e) { const p = e.p; if (p == 'vault' || e.front) return true; if (this.solo >= this.bar && ['keys', 'lead', 'horns', 'strings'].includes(p)) return false; const thin = this.thin >= this.bar; if (p in this.ai) return this.ai[p] && !thin || this.hot >= this.bar && p != 'voice'; if (this.mute >= this.bar && (p == 'drums' || p == 'bass')) return false; if (p == 'drums' && this.cut) return false; return this.you[p] && !(thin && (p == 'keys' || p == 'lead')) }
   // ジャンルの色を替える
   look(tc = .4) { const t = this.c.currentTime, G = GENRES[this.g], [rv, d, top, lv] = ROOM[this.g], to = (p, v) => tc ? p.setTargetAtTime(v, t, tc) : p.setValueAtTime(v, t); to(this.revG.gain, rv * 1.5); to(this.dly.delayTime, d * 15 / (this.guide?.()?.bpm || G.bpm * this.pitch)); to(this.tone.frequency, top); to(this.wowG.gain, G.wow ? .0011 : 0); to(this.pre.gain, .8 * lv); to(this.dust.gain, { lofi: .09, hiphop: .015, funk: .05, jazz: .03 }[this.g] || 0); this.kit(this.g) }
-  go(g) { this.comp.go(g); if (GENRES[g].tape && !this.guide?.()) this.bpm = GENRES[g].bpm * this.pitch; this.kit(g); this.look() }
+  go(g) { this.comp.go(g); if (GENRES[g].tape && !this.guide?.()) this.bpm = GENRES[g].bpm * this.pitch; if (this.kits) { this.kit(g); this.look() } }   // START の前は音の部品がまだ無い。init がいまのジャンルで作る
   // ── つまみ（0..1）
   set(name, v) {
     this.v[name] = v; if (name == 'tempo') { const d = v - .5, p = Math.abs(d) < .02 ? 1 : 2 ** d; if (!this.guide?.()) this.bpm *= p / this.pitch; this.pitch = p } // 手の動きは待たせない（ゆっくり寄せるのは息とジャンル替えだけ）
